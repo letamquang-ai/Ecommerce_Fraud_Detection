@@ -5,7 +5,7 @@ Each member owns **one task**. Tasks are listed in the order the work flows thro
 
 | Task | Name | Modules | Depends on | Member | Done |
 |---|------|---------|------------|--------|------|
-| 1 | Data Generation & Cleaning | 1, 3 | none (starts first) | ... | No |
+| 1 | Data Generation & Cleaning | 1, 3 | None | ... | No |
 | 2 | EDA & Fraud Pattern Analysis | 2 (+ lead for 8) | T1 (raw merged data) | ... | No |
 | 3 | Feature Engineering & Model Development | 4, 5 | T1, T2 | ... | No |
 | 4 | Imbalance Handling, Evaluation & Threshold | 4–5 (imbalance, metrics, threshold) | T3 (trained models) | ... | No |
@@ -15,7 +15,7 @@ Each member owns **one task**. Tasks are listed in the order the work flows thro
 
 ---
 
-## Task 1: Data Generation & Cleaning (Data Engineer)
+## Task 1: Data Generation & Cleaning
 
 ### What it is
 Build the dataset the whole team will use. Combine the Kaggle *Online Payments Fraud Detection* dataset with synthetic contextual data you generate in Python, document it, then clean it. Everything downstream depends on this data being realistic and trustworthy.
@@ -45,11 +45,11 @@ Build the dataset the whole team will use. Combine the Kaggle *Online Payments F
 - Cleaning log (before/after comparisons)
 
 ### Hands off to
-Task 2 receives the merged raw data first. Tasks 3 and 4 receive the cleaned dataset.
+T2 receives the merged raw data first. T3 and T4 receive the cleaned dataset.
 
 ---
 
-## Task 2: EDA & Fraud Pattern Analysis (Data Analyst)
+## Task 2: EDA & Fraud Pattern Analysis
 
 ### What it is
 Explore the merged dataset to understand what fraud looks like, and communicate that through clear visuals. Your findings guide both cleaning (Task 1) and feature ideas (Task 3). You also compile the final report.
