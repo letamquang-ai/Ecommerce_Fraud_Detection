@@ -33,7 +33,7 @@ Build the dataset the whole team will use. Combine the Kaggle *Online Payments F
 - For every synthetic field, record: column name, data type, unit, valid range, generation logic or business assumption.
 - Deliver as Excel or Markdown.
 
-**Cleaning (Module 3, done after EDA findings arrive from Task 2)**
+**Cleaning (Module 3, done after EDA findings arrive from T2)**
 - Handle missing values, duplicates, and inconsistent categories.
 - Treat outliers (implausible amounts, invalid timestamps).
 - Document every decision with before/after comparisons.
@@ -63,12 +63,12 @@ Explore the merged dataset to understand what fraud looks like, and communicate 
 - Write up key insights in plain language (what the chart shows and why it matters for the business).
 
 **Feedback loop**
-- Send Task 1 a list of data quality issues you find (missing values, outliers, odd categories).
-- Send Task 3 a list of candidate risk signals worth turning into features.
+- Send T1 a list of data quality issues you find (missing values, outliers, odd categories).
+- Send T3 a list of candidate risk signals worth turning into features.
 
 **Final report (Module 8)**
 - Compile the team's final report (PDF) and slides (PPTX), and coordinate the presentation.
-- Draft the risk-policy recommendations (which signals trigger manual review vs. auto-block), using inputs from Tasks 3 and 4.
+- Draft the risk-policy recommendations (which signals trigger manual review vs. auto-block), using inputs from T3 and T4.
 
 ### Deliverables
 - EDA notebook with visualizations
@@ -76,7 +76,7 @@ Explore the merged dataset to understand what fraud looks like, and communicate 
 - Final report (PDF) and slides (PPTX)
 
 ### Hands off to
-Task 1 (data issues), Task 3 (feature ideas), and the whole team (report compilation).
+T1 (data issues), T3 (feature ideas), and the whole team (report compilation).
 
 ---
 
@@ -96,7 +96,7 @@ Turn the cleaned data into model-ready features and train the candidate classifi
 - Train and compare: Logistic Regression, Random Forest, and XGBoost or LightGBM.
 - Use a time-aware or stratified train/test split, and avoid data leakage.
 - Tune hyperparameters and report the comparison.
-- Coordinate with Task 4 on how class imbalance is handled during training.
+- Coordinate with T4 on how class imbalance is handled during training.
 
 ### Deliverables
 - Feature engineering code and the saved pipeline
@@ -105,7 +105,7 @@ Turn the cleaned data into model-ready features and train the candidate classifi
 - Model comparison summary
 
 ### Hands off to
-Task 4 (models and predictions for evaluation) and Task 5 (final pipeline and model file).
+T4 (models and predictions for evaluation) and T5 (final pipeline and model file).
 
 ---
 
@@ -128,7 +128,7 @@ Make sure the models are judged on the right terms for fraud data. Accuracy is m
 - Propose score bands (for example: auto-approve, manual review, auto-block) to support the risk-policy recommendations.
 
 **Final recommendation**
-- Recommend the final model with justification, and give Task 5 the threshold and bands.
+- Recommend the final model with justification, and give T5 the threshold and bands.
 
 ### Deliverables
 - Imbalance comparison results
@@ -136,7 +136,7 @@ Make sure the models are judged on the right terms for fraud data. Accuracy is m
 - Chosen threshold, score bands, and written justification
 
 ### Hands off to
-Task 5 (final threshold and bands) and Task 2 (inputs for risk-policy recommendations).
+T5 (final threshold and bands) and T2 (inputs for risk-policy recommendations).
 
 ---
 
@@ -169,4 +169,4 @@ Put the final model into a live application and set up monitoring that shows whe
 - Clean GitHub repository
 
 ### Depends on
-Final pipeline and model (Task 3), threshold and bands (Task 4).
+Final pipeline and model (T3), threshold and bands (T4).
