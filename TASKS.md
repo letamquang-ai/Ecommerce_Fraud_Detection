@@ -80,7 +80,7 @@ T1 (data issues), T3 (feature ideas), and the whole team (report compilation).
 
 ---
 
-## Task 3: Feature Engineering & Model Development (ML Engineer, Modeling)
+## Task 3: Feature Engineering & Model Development
 
 ### What it is
 Turn the cleaned data into model-ready features and train the candidate classifiers. This is the core of the predictive work.
@@ -109,7 +109,7 @@ T4 (models and predictions for evaluation) and T5 (final pipeline and model file
 
 ---
 
-## Task 4: Imbalance Handling, Evaluation & Threshold Selection (ML Engineer, Evaluation)
+## Task 4: Imbalance Handling, Evaluation & Threshold Selection
 
 ### What it is
 Make sure the models are judged on the right terms for fraud data. Accuracy is misleading when fraud is rare, so you own the imbalance strategy, the metrics, and the final decision threshold that reflects the business trade-off.
@@ -140,7 +140,7 @@ T5 (final threshold and bands) and T2 (inputs for risk-policy recommendations).
 
 ---
 
-## Task 5: Deployment & Monitoring (MLOps Lead)
+## Task 5: Deployment & Monitoring
 
 ### What it is
 Put the final model into a live application and set up monitoring that shows whether it is still working over time. A working public link is required for grading.
