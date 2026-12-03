@@ -1,6 +1,6 @@
 # Real-Time Payment Fraud Detection
 
-Project: End-to-end fraud detection for an e-commerce platform (data → model → deployed API → monitoring).
+End-to-end fraud detection for an e-commerce platform (data → model → deployed API → monitoring).
 Each member owns **one task**. Tasks are listed in the order the work flows through the project.
 
 | Task | Name | Modules | Depends on | Member | Done |
