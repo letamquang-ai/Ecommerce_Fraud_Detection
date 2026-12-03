@@ -3,15 +3,15 @@
 Project: End-to-end fraud detection for an e-commerce platform (data → model → deployed API → monitoring).
 Each member owns **one task**. Tasks are listed in the order the work flows through the project.
 
-| # | Task | Role | Modules | Depends on | Member | Done |
-|---|------|------|---------|------------|--------|------|
-| 1 | Data Generation & Cleaning | Data Engineer | 1, 3 | none (starts first) | ... | No |
-| 2 | EDA & Fraud Pattern Analysis | Data Analyst | 2 (+ lead for 8) | Task 1 (raw merged data) | ... | No |
-| 3 | Feature Engineering & Model Development | ML Engineer, Modeling | 4, 5 | Tasks 1 and 2 | ... | No |
-| 4 | Imbalance Handling, Evaluation & Threshold | ML Engineer, Evaluation | 4–5 (imbalance, metrics, threshold) | Task 3 (trained models) | ... | No |
-| 5 | Deployment & Monitoring | MLOps Lead | 6, 7 | Tasks 3 and 4 (final model) | ... | No |
+| Task | Name | Modules | Depends on | Member | Done |
+|---|------|---------|------------|--------|------|
+| 1 | Data Generation & Cleaning | 1, 3 | none (starts first) | ... | No |
+| 2 | EDA & Fraud Pattern Analysis | 2 (+ lead for 8) | T1 (raw merged data) | ... | No |
+| 3 | Feature Engineering & Model Development | 4, 5 | T1, T2 | ... | No |
+| 4 | Imbalance Handling, Evaluation & Threshold | 4–5 (imbalance, metrics, threshold) | T3 (trained models) | ... | No |
+| 5 | Deployment & Monitoring | 6, 7 | T3, T4 (final model) | ... | No |
 
-**Module 8 (Final Report and Presentation)** is shared. Every member writes the section on their own task. The Data Analyst (Task 2) compiles the report and slides.
+**Module 8 (Final Report and Presentation)** is shared. Every member writes the section on their own task. T2 compiles the report and slides.
 
 ---
 
