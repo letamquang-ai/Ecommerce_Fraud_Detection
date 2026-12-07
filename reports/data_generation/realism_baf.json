@@ -1,0 +1,76 @@
+{
+  "rows": 1000000,
+  "base_rate": 0.01103,
+  "columns": 29,
+  "matched": {
+    "ip_foreign": {
+      "rows": 25242,
+      "lift": 1.994
+    },
+    "shared_device": {
+      "rows": 25302,
+      "lift": 3.709
+    }
+  },
+  "ieee_night_lift": 2.239,
+  "single_auc": {
+    "max": 0.7266,
+    "max_column": "housing_status",
+    "median": 0.5701,
+    "all": {
+      "housing_status": 0.7266,
+      "device_os": 0.6739,
+      "credit_risk_score": 0.6663,
+      "customer_age": 0.6557,
+      "proposed_credit_limit": 0.6385,
+      "income": 0.6356,
+      "current_address_months_count": 0.6341,
+      "date_of_birth_distinct_emails_4w": 0.6259,
+      "keep_alive_session": 0.619,
+      "name_email_similarity": 0.6031,
+      "prev_address_months_count": 0.6021,
+      "payment_type": 0.5902,
+      "bank_branch_count_8w": 0.5888,
+      "phone_home_valid": 0.5829,
+      "has_other_cards": 0.5701,
+      "employment_status": 0.5687,
+      "email_is_free": 0.5663,
+      "intended_balcon_amount": 0.5496,
+      "velocity_6h": 0.5456,
+      "days_since_request": 0.5393,
+      "velocity_4w": 0.5374,
+      "device_distinct_emails_8w": 0.5308,
+      "bank_months_count": 0.5302,
+      "velocity_24h": 0.529,
+      "phone_mobile_valid": 0.5198,
+      "zip_count_4w": 0.5178,
+      "foreign_request": 0.5127,
+      "session_length_in_minutes": 0.5059,
+      "source": 0.5024
+    }
+  },
+  "value_lift": {
+    "max": 11.76,
+    "max_column": "proposed_credit_limit",
+    "columns_over_5": 1,
+    "all": {
+      "proposed_credit_limit": 11.76,
+      "customer_age": 4.474,
+      "date_of_birth_distinct_emails_4w": 4.343,
+      "device_distinct_emails_8w": 3.709,
+      "housing_status": 3.397,
+      "device_os": 2.239,
+      "employment_status": 2.238,
+      "bank_months_count": 2.204,
+      "foreign_request": 1.994,
+      "income": 1.962,
+      "keep_alive_session": 1.556,
+      "payment_type": 1.514,
+      "source": 1.441,
+      "phone_mobile_valid": 1.354,
+      "phone_home_valid": 1.281,
+      "email_is_free": 1.248,
+      "has_other_cards": 1.178
+    }
+  }
+}

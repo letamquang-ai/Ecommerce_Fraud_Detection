@@ -1,0 +1,246 @@
+{
+  "rows_source": 6362620,
+  "rows_raw": 6372096,
+  "fraud_rows_source": 8213,
+  "fraud_rate_source": 0.00129,
+  "rows_by_type": {
+    "CASH_OUT": 2237500,
+    "PAYMENT": 2151495,
+    "CASH_IN": 1399284,
+    "TRANSFER": 532909,
+    "DEBIT": 41432
+  },
+  "fraud_by_type": {
+    "CASH_IN": 0,
+    "CASH_OUT": 4116,
+    "DEBIT": 0,
+    "PAYMENT": 0,
+    "TRANSFER": 4097
+  },
+  "steps": [
+    1,
+    743
+  ],
+  "flagged_fraud_rows": 16,
+  "paysim_artefacts": {
+    "drain_rows": 8034,
+    "drain_fraud": 8034,
+    "fraud_total_tc": 8213,
+    "cap_10m_rows_by_type": {
+      "CASH_OUT": 142,
+      "TRANSFER": 3065
+    },
+    "cap_10m_fraud_by_type": {
+      "CASH_OUT": 142,
+      "TRANSFER": 145
+    },
+    "night_rows": 10755,
+    "night_fraud": 2054,
+    "night_fraud_rate": 0.191,
+    "day_fraud_rate": 0.00223,
+    "night_lift": 64.4,
+    "fraud_share_after_step_400": 0.455,
+    "zero_amount_rows": 16
+  },
+  "event_hour": {
+    "night_rows": 127276,
+    "night_fraud": 834,
+    "night_fraud_rate": 0.00655,
+    "night_lift": 2.21,
+    "night_share_legit": 0.0458,
+    "night_share_fraud": 0.1015
+  },
+  "device_prior_fraud": {
+    "TRANSFER|any": {
+      "rows": 1841,
+      "fraud": 19,
+      "precision": 0.0103,
+      "recall": 0.0046,
+      "lift": 1.3
+    },
+    "TRANSFER|new_device": {
+      "rows": 29,
+      "fraud": 1,
+      "precision": 0.0345,
+      "recall": 0.0002,
+      "lift": 4.5
+    },
+    "CASH_OUT|any": {
+      "rows": 7487,
+      "fraud": 19,
+      "precision": 0.0025,
+      "recall": 0.0046,
+      "lift": 1.4
+    },
+    "CASH_OUT|new_device": {
+      "rows": 98,
+      "fraud": 2,
+      "precision": 0.0204,
+      "recall": 0.0005,
+      "lift": 11.1
+    }
+  },
+  "new_payee_forced": {
+    "TRANSFER": {
+      "rows": 5886,
+      "share": 0.011
+    },
+    "CASH_OUT": {
+      "rows": 24961,
+      "share": 0.0112
+    }
+  },
+  "customers": {
+    "customers": 766321,
+    "new_accounts_in_window": 141850,
+    "accounts_opened_in_window": 107650,
+    "rows_per_customer": {
+      "count": 766321.0,
+      "mean": 8.3,
+      "std": 8.5,
+      "min": 1.0,
+      "50%": 6.0,
+      "90%": 18.0,
+      "99%": 41.0,
+      "max": 166.0
+    },
+    "devices": 1771646,
+    "devices_shared_by_2plus_customers": 92228,
+    "fraud_customers": 8127
+  },
+  "scenario_rows": {
+    "L0": 3957399,
+    "L4": 763449,
+    "L5": 509426,
+    "L1": 380523,
+    "L7": 254605,
+    "L6": 254405,
+    "L2": 190089,
+    "L3": 44511,
+    "F4": 2737,
+    "F1": 2456,
+    "F5": 1379,
+    "F2": 1005,
+    "F3": 636
+  },
+  "clean_ranges": {
+    "account_age_days": {
+      "min": 0.0,
+      "median": 488.0,
+      "p99": 3956.0,
+      "max": 4410.0,
+      "null_share": 0.0
+    },
+    "device_known_days": {
+      "min": 0.0,
+      "median": 169.0,
+      "p99": 2273.0,
+      "max": 4396.0,
+      "null_share": 0.0
+    },
+    "failed_attempts_24h": {
+      "min": 0.0,
+      "median": 0.0,
+      "p99": 3.0,
+      "max": 8.0,
+      "null_share": 0.0
+    },
+    "ip_distance_km": {
+      "min": 0.0,
+      "median": 28.4,
+      "p99": 13066.2,
+      "max": 16667.5,
+      "null_share": 0.0
+    },
+    "dest_prior_tx_90d": {
+      "min": 0.0,
+      "median": 2.0,
+      "p99": 15.0,
+      "max": 52.0,
+      "null_share": 0.2264
+    }
+  },
+  "clean_shares": {
+    "channel": {
+      "app": 0.896,
+      "web": 0.104
+    },
+    "os": {
+      "Android": 0.5571,
+      "iOS": 0.3532,
+      "Windows": 0.075,
+      "macOS": 0.0146
+    },
+    "browser": {
+      "<none>": 0.896,
+      "Chrome": 0.0636,
+      "Cốc Cốc": 0.0182,
+      "Edge": 0.0094,
+      "Safari": 0.0087,
+      "Firefox": 0.0041
+    },
+    "ip_country": {
+      "VN": 0.9189,
+      "SG": 0.0192,
+      "US": 0.017,
+      "JP": 0.0093,
+      "DE": 0.0058,
+      "NL": 0.0048,
+      "HK": 0.0048,
+      "KR": 0.0045,
+      "TH": 0.0036,
+      "AU": 0.0026,
+      "TW": 0.0026,
+      "KH": 0.0024,
+      "CN": 0.0024,
+      "MY": 0.0012,
+      "FR": 0.001
+    },
+    "billing_country": {
+      "VN": 0.99,
+      "US": 0.0034,
+      "AU": 0.0015,
+      "FR": 0.0011,
+      "JP": 0.001,
+      "DE": 0.001,
+      "KR": 0.001,
+      "TW": 0.001
+    }
+  },
+  "billing_province_top": {
+    "TP. Hồ Chí Minh": 0.16,
+    "Hà Nội": 0.1,
+    "Hải Phòng": 0.054,
+    "Cần Thơ": 0.047,
+    "An Giang": 0.038,
+    "Đà Nẵng": 0.035
+  },
+  "raw_missing_share": {
+    "billing_province": 0.01,
+    "dest_province": 0.2375,
+    "dest_prior_tx_90d": 0.2264,
+    "browser": 0.896,
+    "device_id": 0.0062,
+    "device_known_days": 0.0062,
+    "ip_country": 0.012,
+    "ip_distance_km": 0.012,
+    "failed_attempts_24h": 0.0196
+  },
+  "raw_distinct": {
+    "channel": 8,
+    "os": 16,
+    "browser": 15,
+    "billing_province": 107,
+    "dest_province": 78
+  },
+  "cash_out_amount_plus_context_settings": {
+    "lightgbm_defaults": {
+      "auc": 0.8277,
+      "auc_pr": 0.3514
+    },
+    "lightgbm_reference": {
+      "auc": 0.8903,
+      "auc_pr": 0.4375
+    }
+  }
+}
