@@ -4,7 +4,7 @@
 
 **Sources:**
 - **Base:** PaySim, a month of mobile-money transactions from a simulator calibrated on real logs (Kaggle; Lopez-Rojas, Elmir and Axelsson, 2016). It has 6,362,620 rows over 743 hourly steps. PaySim's authors state that the four balance columns must not be used for fraud detection.
-- **Context layer:** 16 synthetic columns added by the Task 1 generator.
+- **Context layer:** 16 synthetic columns added by the generator.
 
 **Business reading.** The data is read as one month (2026-09-01 to 2026-10-01, Vietnam time) of an e-commerce platform's built-in wallet:
 
@@ -77,7 +77,7 @@ No single synthetic field gives the label away. Measured inside `TRANSFER` and `
 
 ## 4. Columns derived later (not in the raw file)
 
-The project brief lists risk features such as "address mismatch flag", "new-device flag", "velocity per account" and "time since last purchase". These are left to feature engineering (Task 3) and can be computed from the columns above:
+The project brief lists risk features such as "address mismatch flag", "new-device flag", "velocity per account" and "time since last purchase". These are left to feature engineering and can be computed from the columns above:
 - **Address mismatch:** `dest_province` ≠ `billing_province`.
 - **New device:** `device_known_days` = 0, or a device first seen for the customer.
 - **Shared device:** distinct customers seen on the `device_id` so far, counted in time order.
@@ -85,3 +85,35 @@ The project brief lists risk features such as "address mismatch flag", "new-devi
 - **Hour of day:** from `event_time`, never from `step`.
 
 **Not features:** `oldbalanceOrg`, `newbalanceOrig`, `oldbalanceDest`, `newbalanceDest` (PaySim's authors' rule; with them a model reaches AUC 0.998), `step`, `isFlaggedFraud`, `nameOrig`, `nameDest`, and the calendar day of `event_time`.
+
+## 5. Cleaned file
+
+**Dataset:** `transactions_clean.parquet`: 6,362,620 rows × 25 columns, one row per transaction. Built from the raw file by the cleaning program; the rules and the evidence for each are in the data cleaning report.
+
+**What changes from the raw file:**
+
+| Column | In the cleaned file |
+|---|---|
+| (rows) | The 9,476 events written twice are removed; `transaction_id` is unique. |
+| `event_time` | A date-time (not text), local time UTC+7. Times written in UTC (ending in `Z`) are moved by +7 hours. The 1,805 times `1970-01-01 07:00:00` are empty. |
+| `account_age_days` | `-1` is recomputed from the customer's other rows when they pin it to one value (2,414 rows), otherwise empty (728). Ages equal to the days since 1970-01-01 (12,729 rows of 1,554 customers) are empty. |
+| `billing_province`, `dest_province` | One of the 34 current provinces. Pre-merger names are mapped to the new province; spellings without diacritics, in capitals, with "Tỉnh"/"TP." and HCM/Hanoi are matched to the official name. |
+| `channel`, `os`, `browser` | Only the values listed in section 2. |
+| `failed_attempts_24h` | `-1` (timeout marker) is empty. Counts missing while the counter was down stay empty, not 0. |
+| `device_id`, `device_known_days`, `ip_country`, `ip_distance_km` | Unchanged; empty where the lookup failed. |
+| `step`, `nameOrig`, `nameDest`, the four balance columns, `isFlaggedFraud` | Not in the cleaned file: kept in `paysim_source_columns.parquet`, by `transaction_id`, for checks. They are not features. |
+
+**Flags for values missing because something failed** (bool; True = missing):
+
+| Flag | True when |
+|---|---|
+| `event_time_missing` | the event time was the 1970 default |
+| `account_age_missing` | the account age could not be recovered |
+| `dest_province_missing` | the counterparty province is empty on `PAYMENT`, `TRANSFER` or `CASH_OUT` (on `CASH_IN` and `DEBIT` it is empty by design and not flagged) |
+| `device_missing` | the device fingerprint failed (`device_id` and `device_known_days` empty) |
+| `ip_missing` | the IP lookup failed (`ip_country` and `ip_distance_km` empty) |
+| `failed_attempts_missing` | the failed-attempt count is unknown (counter down or timeout) |
+
+Empty values that are not failures carry no flag: `browser` on app sessions, `dest_province` and `dest_prior_tx_90d` on `CASH_IN` and `DEBIT`, and `billing_province` for customers billed abroad.
+
+**Left as in the source:** the 16 zero amounts (all `CASH_OUT` fraud) and the 10,000,000 cap. Neither "amount is 0" nor "amount is exactly 10,000,000" is a usable feature.

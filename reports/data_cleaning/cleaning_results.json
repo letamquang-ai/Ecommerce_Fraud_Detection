@@ -1,0 +1,451 @@
+{
+  "rules": {
+    "duplicate_row": {
+      "rows_removed": 9476,
+      "fraud_rows_removed": 9,
+      "share_right_after_first_copy": 1.0
+    },
+    "time_utc_to_local": {
+      "rows": 127139,
+      "local_rows_date_matches_step": 1.0,
+      "utc_rows_date_matches_step_as_written": 0.9426,
+      "utc_rows_date_matches_step_after_plus_7h": 1.0
+    },
+    "time_epoch_default": {
+      "rows": 1805,
+      "note": "1970-01-01 07:00:00 is time zero of the Unix clock in UTC+7; the hour cannot be recovered"
+    },
+    "account_age_epoch_default": {
+      "rows": 12729,
+      "customers": 1554,
+      "largest_other_value": 4410,
+      "note": "the age equals the days from 1970-01-01 to the event date: the opening date was left at the Unix epoch"
+    },
+    "account_age_negative": {
+      "rows": 3142,
+      "recovered_from_same_customer": 2414,
+      "set_missing": 728,
+      "note": "-1 is impossible; the age is recovered when the customer's other rows pin it to one value"
+    },
+    "province_billing_province": {
+      "pre_merger_rows": 726660,
+      "spelling_rows": 222740,
+      "raw_distinct": 107,
+      "clean_distinct": 34
+    },
+    "province_dest_province": {
+      "pre_merger_rows": 0,
+      "spelling_rows": 196712,
+      "raw_distinct": 78,
+      "clean_distinct": 34
+    },
+    "dest_province_missing": {
+      "rows": 70623,
+      "note": "empty for CASH_IN and DEBIT by design (no counterparty); flagged only where a counterparty exists"
+    },
+    "category_channel": {
+      "rows": 190894,
+      "raw_distinct": 8,
+      "clean_distinct": 2
+    },
+    "category_os": {
+      "rows": 190567,
+      "raw_distinct": 16,
+      "clean_distinct": 4
+    },
+    "category_browser": {
+      "rows": 19987,
+      "raw_distinct": 15,
+      "clean_distinct": 5
+    },
+    "failed_attempts_sentinel": {
+      "rows": 5995,
+      "note": "-1 is not a count: a timeout marker, set to missing"
+    },
+    "failed_attempts_outage": {
+      "rows": 124485,
+      "rows_in_outage_hours": 124440,
+      "outage_hours": [
+        "2026-09-09 07:00:00",
+        "2026-09-09 08:00:00",
+        "2026-09-09 09:00:00",
+        "2026-09-09 10:00:00",
+        "2026-09-09 11:00:00",
+        "2026-09-09 12:00:00"
+      ],
+      "note": "all missing counts fall in a few consecutive hours: the counter service was down; left missing"
+    },
+    "device_missing": {
+      "rows": 39446,
+      "share_web": 0.0254,
+      "share_app": 0.004,
+      "note": "the fingerprint failed (more often on web, where scripts get blocked); left missing"
+    },
+    "ip_missing": {
+      "rows": 76510,
+      "note": "IP geolocation failed; left missing"
+    }
+  },
+  "before": {
+    "rows": 6372096,
+    "duplicate_transaction_ids": 9476,
+    "event_time": {
+      "missing": 0,
+      "distinct": 1476302,
+      "not_local_time_in_window": 129126
+    },
+    "account_age_days": {
+      "missing": 0,
+      "distinct": 4433,
+      "negative": 3147,
+      "max": 20726.0
+    },
+    "billing_province": {
+      "missing": 63488,
+      "distinct": 107,
+      "not_a_current_province": 950829
+    },
+    "dest_province": {
+      "missing": 1513594,
+      "distinct": 78,
+      "not_a_current_province": 196978
+    },
+    "channel": {
+      "missing": 0,
+      "distinct": 8,
+      "not_a_standard_value": 191183
+    },
+    "os": {
+      "missing": 0,
+      "distinct": 16,
+      "not_a_standard_value": 190886
+    },
+    "browser": {
+      "missing": 5709474,
+      "distinct": 15,
+      "not_a_standard_value": 20015
+    },
+    "device_id": {
+      "missing": 39504,
+      "distinct": 1761356
+    },
+    "device_known_days": {
+      "missing": 39504,
+      "distinct": 4394,
+      "negative": 0,
+      "max": 4396.0
+    },
+    "ip_country": {
+      "missing": 76626,
+      "distinct": 15
+    },
+    "ip_distance_km": {
+      "missing": 76626,
+      "distinct": 53340,
+      "negative": 0,
+      "max": 16667.5
+    },
+    "failed_attempts_24h": {
+      "missing": 124666,
+      "distinct": 10,
+      "negative": 6004,
+      "max": 8.0
+    }
+  },
+  "after": {
+    "rows": 6362620,
+    "duplicate_transaction_ids": 0,
+    "event_time": {
+      "missing": 1805,
+      "distinct": 1364733,
+      "not_local_time_in_window": 0
+    },
+    "account_age_days": {
+      "missing": 13457,
+      "distinct": 4402,
+      "negative": 0,
+      "max": 4410.0
+    },
+    "billing_province": {
+      "missing": 63403,
+      "distinct": 34,
+      "not_a_current_province": 0
+    },
+    "dest_province": {
+      "missing": 1511339,
+      "distinct": 34,
+      "not_a_current_province": 0
+    },
+    "channel": {
+      "missing": 0,
+      "distinct": 2,
+      "not_a_standard_value": 0
+    },
+    "os": {
+      "missing": 0,
+      "distinct": 4,
+      "not_a_standard_value": 0
+    },
+    "browser": {
+      "missing": 5700952,
+      "distinct": 5,
+      "not_a_standard_value": 0
+    },
+    "device_id": {
+      "missing": 39446,
+      "distinct": 1761356
+    },
+    "device_known_days": {
+      "missing": 39446,
+      "distinct": 4394,
+      "negative": 0,
+      "max": 4396.0
+    },
+    "ip_country": {
+      "missing": 76510,
+      "distinct": 15
+    },
+    "ip_distance_km": {
+      "missing": 76510,
+      "distinct": 53340,
+      "negative": 0,
+      "max": 16667.5
+    },
+    "failed_attempts_24h": {
+      "missing": 130480,
+      "distinct": 9,
+      "negative": 0,
+      "max": 8.0
+    }
+  },
+  "consistency_after": {
+    "device_known_days_over_account_age": 0,
+    "browser_on_app_session": 0,
+    "browser_missing_on_web": 0,
+    "billing_province_missing_in_vn": 0,
+    "dest_on_cash_in_or_debit": 0,
+    "ip_distance_zero_but_foreign": 0,
+    "amount_zero": 16,
+    "amount_zero_fraud": 16
+  },
+  "effects": {
+    "raw": {
+      "rows": 2774529,
+      "fraud": 8222,
+      "fraud_rate": 0.002963,
+      "night_lift": 2.025,
+      "channel": {
+        "APP": {
+          "rows": 24904,
+          "fraud_rate": 0.00273
+        },
+        "App": {
+          "rows": 24844,
+          "fraud_rate": 0.00274
+        },
+        "WEB": {
+          "rows": 2885,
+          "fraud_rate": 0.00243
+        },
+        "Web": {
+          "rows": 2857,
+          "fraud_rate": 0.0042
+        },
+        "app": {
+          "rows": 2410871,
+          "fraud_rate": 0.00285
+        },
+        "mobile_app": {
+          "rows": 24643,
+          "fraud_rate": 0.0028
+        },
+        "web": {
+          "rows": 280618,
+          "fraud_rate": 0.00397
+        },
+        "website": {
+          "rows": 2907,
+          "fraud_rate": 0.00482
+        }
+      },
+      "os": {
+        "ANDROID": {
+          "rows": 15448,
+          "fraud_rate": 0.00388
+        },
+        "Android": {
+          "rows": 1499528,
+          "fraud_rate": 0.00328
+        },
+        "Android OS": {
+          "rows": 15494,
+          "fraud_rate": 0.00278
+        },
+        "IOS": {
+          "rows": 9580,
+          "fraud_rate": 0.00271
+        },
+        "Mac OS X": {
+          "rows": 429,
+          "fraud_rate": 0.00233
+        },
+        "MacOS": {
+          "rows": 385,
+          "fraud_rate": 0.0
+        },
+        "WINDOWS": {
+          "rows": 1991,
+          "fraud_rate": 0.00402
+        },
+        "Win": {
+          "rows": 2056,
+          "fraud_rate": 0.00535
+        },
+        "Windows": {
+          "rows": 202679,
+          "fraud_rate": 0.00384
+        },
+        "android": {
+          "rows": 15549,
+          "fraud_rate": 0.00257
+        },
+        "iOS": {
+          "rows": 950149,
+          "fraud_rate": 0.00224
+        },
+        "iPhone OS": {
+          "rows": 9748,
+          "fraud_rate": 0.00185
+        },
+        "ios": {
+          "rows": 9858,
+          "fraud_rate": 0.00203
+        },
+        "macOS": {
+          "rows": 39132,
+          "fraud_rate": 0.00409
+        },
+        "macos": {
+          "rows": 431,
+          "fraud_rate": 0.00696
+        },
+        "windows": {
+          "rows": 2072,
+          "fraud_rate": 0.00338
+        }
+      }
+    },
+    "clean": {
+      "rows": 2770409,
+      "fraud": 8213,
+      "fraud_rate": 0.002965,
+      "night_lift": 2.211,
+      "channel": {
+        "app": {
+          "rows": 2481561,
+          "fraud_rate": 0.00285
+        },
+        "web": {
+          "rows": 288848,
+          "fraud_rate": 0.00396
+        }
+      },
+      "os": {
+        "Android": {
+          "rows": 1543771,
+          "fraud_rate": 0.00327
+        },
+        "Windows": {
+          "rows": 208492,
+          "fraud_rate": 0.00385
+        },
+        "iOS": {
+          "rows": 977834,
+          "fraud_rate": 0.00224
+        },
+        "macOS": {
+          "rows": 40312,
+          "fraud_rate": 0.00404
+        }
+      }
+    }
+  },
+  "rows": {
+    "raw": 6372096,
+    "clean": 6362620,
+    "fraud_raw": 8222,
+    "fraud_clean": 8213
+  },
+  "columns_set_aside": [
+    "step",
+    "nameOrig",
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "nameDest",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "isFlaggedFraud"
+  ],
+  "changed_cells_by_rule": [
+    {
+      "rule": "account_age_epoch_default",
+      "column": "account_age_days",
+      "cells": 12729
+    },
+    {
+      "rule": "account_age_negative",
+      "column": "account_age_days",
+      "cells": 3142
+    },
+    {
+      "rule": "category_variant",
+      "column": "browser",
+      "cells": 19987
+    },
+    {
+      "rule": "category_variant",
+      "column": "channel",
+      "cells": 190894
+    },
+    {
+      "rule": "category_variant",
+      "column": "os",
+      "cells": 190567
+    },
+    {
+      "rule": "duplicate_row",
+      "column": "*",
+      "cells": 9476
+    },
+    {
+      "rule": "failed_attempts_sentinel",
+      "column": "failed_attempts_24h",
+      "cells": 5995
+    },
+    {
+      "rule": "province_pre_merger",
+      "column": "billing_province",
+      "cells": 726660
+    },
+    {
+      "rule": "province_spelling",
+      "column": "billing_province",
+      "cells": 222740
+    },
+    {
+      "rule": "province_spelling",
+      "column": "dest_province",
+      "cells": 196712
+    },
+    {
+      "rule": "time_epoch_default",
+      "column": "event_time",
+      "cells": 1805
+    },
+    {
+      "rule": "time_utc_to_local",
+      "column": "event_time",
+      "cells": 127139
+    }
+  ]
+}

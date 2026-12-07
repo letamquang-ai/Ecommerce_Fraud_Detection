@@ -1,8 +1,8 @@
 """Acceptance checks for the merged dataset.
 
 Run from the repository root, after build_raw:
-    python -m t1_data.validate                 # main dataset
-    python -m t1_data.validate --sensitivity   # rebuild with 30% first-time payees and re-check
+    python -m gen_code.validate                 # main dataset
+    python -m gen_code.validate --sensitivity   # rebuild with 30% first-time payees and re-check
 
 All fraud happens in TRANSFER and CASH_OUT, so every check is made inside each
 of those two types separately.
@@ -446,7 +446,7 @@ def main() -> None:
         res = run(truth, C.SEED, log)
         name = "validation_results.json"
         # the per-issue balance names every planted problem: kept back with the
-        # answer key until Task 2's exploratory analysis is done
+        # answer key, used to score the cleaning
         (Path(args.data) / "private" / "quality_issue_balance.json").write_text(
             json.dumps(res.pop("quality_issue_balance"), indent=2, ensure_ascii=False),
             encoding="utf-8")

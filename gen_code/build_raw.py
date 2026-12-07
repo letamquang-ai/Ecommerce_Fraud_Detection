@@ -1,7 +1,7 @@
 """Build the merged raw dataset.
 
 Run from the repository root:
-    python -m t1_data.build_raw
+    python -m gen_code.build_raw
 
 Outputs
     data/raw/transactions_raw.parquet          the raw merged file handed to EDA

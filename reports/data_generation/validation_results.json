@@ -447,14 +447,14 @@
       },
       "paysim_pre_tx_balances": {
         "TRANSFER": {
-          "auc": 0.9707,
-          "auc_pr": 0.888,
-          "tpr_at_5pct_fpr": 0.9527
+          "auc": 0.9704,
+          "auc_pr": 0.8321,
+          "tpr_at_5pct_fpr": 0.9549
         },
         "CASH_OUT": {
-          "auc": 0.8617,
-          "auc_pr": 0.5175,
-          "tpr_at_5pct_fpr": 0.8435
+          "auc": 0.8618,
+          "auc_pr": 0.3744,
+          "tpr_at_5pct_fpr": 0.8439
         }
       },
       "paysim_columns": {

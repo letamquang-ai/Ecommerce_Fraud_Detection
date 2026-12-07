@@ -1,0 +1,23 @@
+# data and environments are not versioned
+data/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Report sources and the Vietnamese version are kept locally; only the English PDF is shared
+reports/data_generation/*.tex
+reports/data_generation/generated/
+reports/data_generation/*_vi.pdf
+gen_code/report_numbers.py
+reports/data_cleaning/*.tex
+reports/data_cleaning/generated/
+reports/data_cleaning/*_vi.pdf
+clean_code/report_numbers.py

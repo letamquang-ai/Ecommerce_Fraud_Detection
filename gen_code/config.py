@@ -1,4 +1,4 @@
-"""Parameters for the synthetic context layer (Task 1).
+"""Parameters for the synthetic context layer.
 
 Every number used by the generator lives here, so the data dictionary and the
 technical report can point to one place. Sources for each probability are
@@ -195,7 +195,7 @@ PROVINCES = {
 URBAN_WEIGHT = {"Hà Nội": 1.5, "TP. Hồ Chí Minh": 1.5, "Hải Phòng": 1.5,
                 "Đà Nẵng": 1.5, "Cần Thơ": 1.5, "Huế": 1.5}
 
-# Column order of the raw file handed to Task 2.
+# Column order of the raw file handed to exploratory analysis.
 RAW_COLUMNS = [
     "transaction_id", "event_time", "step", "type", "amount", "nameOrig",
     "oldbalanceOrg", "newbalanceOrig", "nameDest", "oldbalanceDest", "newbalanceDest",
