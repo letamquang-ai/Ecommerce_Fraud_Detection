@@ -6,7 +6,7 @@ Each member owns **one task**. Tasks are listed in the order the work flows thro
 | Task | Name | Modules | Depends on | Member | Done |
 |---|------|---------|------------|--------|------|
 | 1 | Data Generation & Cleaning | 1, 3 | None | Hoang Van Nhan 20235542 | No |
-| 2 | EDA & Fraud Pattern Analysis | 2 (+ lead for 8) | T1 (raw merged data) | Le Tam Quang 20230089 | No |
+| 2 | EDA & Fraud Pattern Analysis | 2 (+ lead for 8) | T1 (raw merged data) | Le Tam Quang 20230089 | Yes |
 | 3 | Feature Engineering & Model Development | 4, 5 | T1, T2 | ... | No |
 | 4 | Imbalance Handling, Evaluation & Threshold | 4–5 (imbalance, metrics, threshold) | T3 (trained models) | ... | No |
 | 5 | Deployment & Monitoring | 6, 7 | T3, T4 (final model) | ... | No |
