@@ -1,0 +1,15 @@
+# data and environments are not versioned
+data/
+.venv/
+__pycache__/
+*.pyc
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Task 1 tools kept back until Task 2 finishes exploratory analysis
+t1_private/

@@ -1,0 +1,43 @@
+{
+  "rows": 590540,
+  "fraud_rate": 0.03499,
+  "context_only": {
+    "lightgbm": {
+      "auc": 0.7525,
+      "auc_pr": 0.1691,
+      "tpr_at_5pct_fpr": 0.3371
+    },
+    "logistic_regression": {
+      "auc": 0.7376,
+      "auc_pr": 0.1552,
+      "tpr_at_5pct_fpr": 0.3252
+    },
+    "test_base_rate": 0.03457
+  },
+  "amount_plus_context": {
+    "lightgbm": {
+      "auc": 0.7829,
+      "auc_pr": 0.2007,
+      "tpr_at_5pct_fpr": 0.3753
+    },
+    "logistic_regression": {
+      "auc": 0.7474,
+      "auc_pr": 0.1587,
+      "tpr_at_5pct_fpr": 0.329
+    },
+    "test_base_rate": 0.03457
+  },
+  "all_columns": {
+    "lightgbm": {
+      "auc": 0.9038,
+      "auc_pr": 0.5421,
+      "tpr_at_5pct_fpr": 0.6513
+    },
+    "logistic_regression": {
+      "auc": 0.8326,
+      "auc_pr": 0.2353,
+      "tpr_at_5pct_fpr": 0.4952
+    },
+    "test_base_rate": 0.03457
+  }
+}

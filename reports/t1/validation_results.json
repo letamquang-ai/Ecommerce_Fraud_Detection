@@ -1,0 +1,526 @@
+{
+  "limits": {
+    "lift": 5.0,
+    "precision": 0.05,
+    "auc_single": 0.75,
+    "floor_aucpr_ratio": 1.5,
+    "floor_auc_gain": 0.05,
+    "band_auc": [
+      0.75,
+      0.92
+    ],
+    "band_tpr5": [
+      0.35,
+      0.75
+    ],
+    "gap_to_ceiling": 0.03,
+    "history_slack_auc": 0.005,
+    "history_slack_aucpr": 1.05
+  },
+  "ceiling": {
+    "TRANSFER": {
+      "rows": 532909,
+      "fraud": 4097,
+      "base_rate": 0.00769,
+      "signals": {
+        "young_account": {
+          "flagged": 47412,
+          "precision": 0.00259,
+          "lift": 0.337,
+          "recall": 0.03,
+          "auc": 0.5297
+        },
+        "new_device": {
+          "flagged": 71628,
+          "precision": 0.01386,
+          "lift": 1.803,
+          "recall": 0.2424,
+          "auc": 0.5544
+        },
+        "web": {
+          "flagged": 55638,
+          "precision": 0.00881,
+          "lift": 1.146,
+          "recall": 0.1196,
+          "auc": 0.5077
+        },
+        "android_app": {
+          "flagged": 292734,
+          "precision": 0.00839,
+          "lift": 1.091,
+          "recall": 0.5992,
+          "auc": 0.5251
+        },
+        "prov_mismatch": {
+          "flagged": 205642,
+          "precision": 0.0088,
+          "lift": 1.144,
+          "recall": 0.4415,
+          "auc": 0.528
+        },
+        "failed_ge1": {
+          "flagged": 45947,
+          "precision": 0.01421,
+          "lift": 1.849,
+          "recall": 0.1594,
+          "auc": 0.5369
+        },
+        "ip_foreign": {
+          "flagged": 38282,
+          "precision": 0.00854,
+          "lift": 1.111,
+          "recall": 0.0798,
+          "auc": 0.504
+        },
+        "ip_dist_gt500": {
+          "flagged": 119294,
+          "precision": 0.0079,
+          "lift": 1.028,
+          "recall": 0.2302,
+          "auc": 0.5032
+        },
+        "shared_device": {
+          "flagged": 32491,
+          "precision": 0.00742,
+          "lift": 0.965,
+          "recall": 0.0588,
+          "auc": 0.5011
+        },
+        "new_payee": {
+          "flagged": 125969,
+          "precision": 0.02332,
+          "lift": 3.034,
+          "recall": 0.7171,
+          "auc": 0.7422
+        },
+        "night": {
+          "flagged": 24624,
+          "precision": 0.01742,
+          "lift": 2.266,
+          "recall": 0.1047,
+          "auc": 0.5295
+        }
+      },
+      "numeric_auc": {
+        "account_age_days": 0.5321,
+        "device_known_days": 0.5375,
+        "failed_attempts_24h": 0.5369,
+        "ip_distance_km": 0.509,
+        "dest_prior_tx_90d": 0.7402
+      },
+      "category_auc": {
+        "channel": 0.5104,
+        "os": 0.5324,
+        "browser": 0.5001,
+        "ip_country": 0.5016,
+        "billing_country": 0.5006,
+        "billing_province": 0.5065,
+        "dest_province": 0.5113
+      },
+      "category_values_over_limit": [],
+      "category_max_lift": {
+        "channel": 1.146,
+        "os": 1.202,
+        "browser": 1.372,
+        "ip_country": 1.645,
+        "billing_country": 1.0,
+        "billing_province": 1.322,
+        "dest_province": 1.348
+      },
+      "combinations": {
+        "best_2": {
+          "signals": [
+            "new_payee",
+            "night"
+          ],
+          "flagged": 6085,
+          "precision": 0.05062,
+          "lift": 6.584,
+          "recall": 0.0752,
+          "auc": 0.5321
+        },
+        "best_3": {
+          "signals": [
+            "prov_mismatch",
+            "new_payee",
+            "night"
+          ],
+          "flagged": 1971,
+          "precision": 0.07915,
+          "lift": 10.295,
+          "recall": 0.0381,
+          "auc": 0.5173
+        }
+      },
+      "first_fraud_per_customer_lift": {
+        "young_account": 0.34,
+        "new_device": 1.801,
+        "web": 1.146,
+        "android_app": 1.09,
+        "prov_mismatch": 1.147,
+        "failed_ge1": 1.861,
+        "ip_foreign": 1.118,
+        "ip_dist_gt500": 1.03,
+        "shared_device": 0.967,
+        "new_payee": 3.033,
+        "night": 2.271
+      }
+    },
+    "CASH_OUT": {
+      "rows": 2237500,
+      "fraud": 4116,
+      "base_rate": 0.00184,
+      "signals": {
+        "young_account": {
+          "flagged": 200054,
+          "precision": 0.0059,
+          "lift": 3.206,
+          "recall": 0.2867,
+          "auc": 0.5988
+        },
+        "new_device": {
+          "flagged": 299797,
+          "precision": 0.00682,
+          "lift": 3.706,
+          "recall": 0.4966,
+          "auc": 0.6816
+        },
+        "web": {
+          "flagged": 233210,
+          "precision": 0.0028,
+          "lift": 1.524,
+          "recall": 0.1589,
+          "auc": 0.5274
+        },
+        "android_app": {
+          "flagged": 1225166,
+          "precision": 0.00202,
+          "lift": 1.096,
+          "recall": 0.6001,
+          "auc": 0.5263
+        },
+        "prov_mismatch": {
+          "flagged": 861818,
+          "precision": 0.00188,
+          "lift": 1.021,
+          "recall": 0.3931,
+          "auc": 0.504
+        },
+        "failed_ge1": {
+          "flagged": 192132,
+          "precision": 0.00456,
+          "lift": 2.479,
+          "recall": 0.2128,
+          "auc": 0.5636
+        },
+        "ip_foreign": {
+          "flagged": 161785,
+          "precision": 0.00396,
+          "lift": 2.154,
+          "recall": 0.1557,
+          "auc": 0.5418
+        },
+        "ip_dist_gt500": {
+          "flagged": 502907,
+          "precision": 0.00232,
+          "lift": 1.259,
+          "recall": 0.283,
+          "auc": 0.5292
+        },
+        "shared_device": {
+          "flagged": 135185,
+          "precision": 0.00422,
+          "lift": 2.296,
+          "recall": 0.1387,
+          "auc": 0.5392
+        },
+        "new_payee": {
+          "flagged": 522699,
+          "precision": 0.00398,
+          "lift": 2.164,
+          "recall": 0.5056,
+          "auc": 0.6362
+        },
+        "night": {
+          "flagged": 102652,
+          "precision": 0.00395,
+          "lift": 2.145,
+          "recall": 0.0984,
+          "auc": 0.5263
+        }
+      },
+      "numeric_auc": {
+        "account_age_days": 0.5877,
+        "device_known_days": 0.7205,
+        "failed_attempts_24h": 0.5635,
+        "ip_distance_km": 0.5374,
+        "dest_prior_tx_90d": 0.648
+      },
+      "category_auc": {
+        "channel": 0.5274,
+        "os": 0.5623,
+        "browser": 0.5276,
+        "ip_country": 0.5406,
+        "billing_country": 0.5007,
+        "billing_province": 0.5007,
+        "dest_province": 0.5051
+      },
+      "category_values_over_limit": [],
+      "category_max_lift": {
+        "channel": 1.524,
+        "os": 1.521,
+        "browser": 1.715,
+        "ip_country": 2.363,
+        "billing_country": 2.077,
+        "billing_province": 1.22,
+        "dest_province": 1.303
+      },
+      "combinations": {
+        "best_2": {
+          "signals": [
+            "young_account",
+            "shared_device"
+          ],
+          "flagged": 14683,
+          "precision": 0.0143,
+          "lift": 7.775,
+          "recall": 0.051,
+          "auc": 0.5223
+        },
+        "best_3": {
+          "signals": [
+            "young_account",
+            "ip_foreign",
+            "shared_device"
+          ],
+          "flagged": 1017,
+          "precision": 0.02753,
+          "lift": 14.967,
+          "recall": 0.0068,
+          "auc": 0.5032
+        }
+      },
+      "first_fraud_per_customer_lift": {
+        "young_account": 3.188,
+        "new_device": 3.713,
+        "web": 1.524,
+        "android_app": 1.096,
+        "prov_mismatch": 1.022,
+        "failed_ge1": 2.473,
+        "ip_foreign": 2.156,
+        "ip_dist_gt500": 1.258,
+        "shared_device": 2.276,
+        "new_payee": 2.167,
+        "night": 2.144
+      }
+    }
+  },
+  "ceiling_pass": {
+    "TRANSFER": {
+      "signals": true,
+      "numeric_fields": true,
+      "category_fields": true
+    },
+    "CASH_OUT": {
+      "signals": true,
+      "numeric_fields": true,
+      "category_fields": true
+    }
+  },
+  "theoretical_ceiling": {
+    "TRANSFER": {
+      "auc": 0.8117,
+      "auc_pr": 0.0838,
+      "tpr_at_5pct_fpr": 0.3521
+    },
+    "CASH_OUT": {
+      "auc": 0.8222,
+      "auc_pr": 0.0226,
+      "tpr_at_5pct_fpr": 0.3542
+    }
+  },
+  "reference_models": {
+    "test_base_rate": {
+      "TRANSFER": 0.01402,
+      "CASH_OUT": 0.00349
+    },
+    "logistic_regression": {
+      "context_only": {
+        "TRANSFER": {
+          "auc": 0.6948,
+          "auc_pr": 0.0301,
+          "tpr_at_5pct_fpr": 0.14
+        },
+        "CASH_OUT": {
+          "auc": 0.7039,
+          "auc_pr": 0.0083,
+          "tpr_at_5pct_fpr": 0.166
+        }
+      },
+      "amount_only": {
+        "TRANSFER": {
+          "auc": 0.4801,
+          "auc_pr": 0.0216,
+          "tpr_at_5pct_fpr": 0.1357
+        },
+        "CASH_OUT": {
+          "auc": 0.7344,
+          "auc_pr": 0.4125,
+          "tpr_at_5pct_fpr": 0.5166
+        }
+      },
+      "amount_plus_context": {
+        "TRANSFER": {
+          "auc": 0.6151,
+          "auc_pr": 0.03,
+          "tpr_at_5pct_fpr": 0.1731
+        },
+        "CASH_OUT": {
+          "auc": 0.7791,
+          "auc_pr": 0.0743,
+          "tpr_at_5pct_fpr": 0.4644
+        }
+      }
+    },
+    "lightgbm": {
+      "context_only": {
+        "TRANSFER": {
+          "auc": 0.7929,
+          "auc_pr": 0.0681,
+          "tpr_at_5pct_fpr": 0.3273
+        },
+        "CASH_OUT": {
+          "auc": 0.8064,
+          "auc_pr": 0.018,
+          "tpr_at_5pct_fpr": 0.3226
+        }
+      },
+      "amount_only": {
+        "TRANSFER": {
+          "auc": 0.6076,
+          "auc_pr": 0.0234,
+          "tpr_at_5pct_fpr": 0.1463
+        },
+        "CASH_OUT": {
+          "auc": 0.7642,
+          "auc_pr": 0.4109,
+          "tpr_at_5pct_fpr": 0.5151
+        }
+      },
+      "amount_plus_context": {
+        "TRANSFER": {
+          "auc": 0.8138,
+          "auc_pr": 0.0801,
+          "tpr_at_5pct_fpr": 0.366
+        },
+        "CASH_OUT": {
+          "auc": 0.8903,
+          "auc_pr": 0.4375,
+          "tpr_at_5pct_fpr": 0.6192
+        }
+      }
+    },
+    "column_variants_lightgbm": {
+      "amount_context_event_hour": {
+        "TRANSFER": {
+          "auc": 0.8162,
+          "auc_pr": 0.0864,
+          "tpr_at_5pct_fpr": 0.3737
+        },
+        "CASH_OUT": {
+          "auc": 0.8929,
+          "auc_pr": 0.4352,
+          "tpr_at_5pct_fpr": 0.6235
+        }
+      },
+      "paysim_no_balances": {
+        "TRANSFER": {
+          "auc": 0.7686,
+          "auc_pr": 0.2461,
+          "tpr_at_5pct_fpr": 0.4407
+        },
+        "CASH_OUT": {
+          "auc": 0.8674,
+          "auc_pr": 0.5215,
+          "tpr_at_5pct_fpr": 0.6835
+        }
+      },
+      "paysim_pre_tx_balances": {
+        "TRANSFER": {
+          "auc": 0.9704,
+          "auc_pr": 0.8321,
+          "tpr_at_5pct_fpr": 0.9549
+        },
+        "CASH_OUT": {
+          "auc": 0.8618,
+          "auc_pr": 0.3744,
+          "tpr_at_5pct_fpr": 0.8439
+        }
+      },
+      "paysim_columns": {
+        "TRANSFER": {
+          "auc": 0.9984,
+          "auc_pr": 0.9855,
+          "tpr_at_5pct_fpr": 0.997
+        },
+        "CASH_OUT": {
+          "auc": 0.9921,
+          "auc_pr": 0.6725,
+          "tpr_at_5pct_fpr": 0.9974
+        }
+      },
+      "context_plus_history": {
+        "TRANSFER": {
+          "auc": 0.7834,
+          "auc_pr": 0.0625,
+          "tpr_at_5pct_fpr": 0.2792
+        },
+        "CASH_OUT": {
+          "auc": 0.8014,
+          "auc_pr": 0.0184,
+          "tpr_at_5pct_fpr": 0.3195
+        }
+      }
+    },
+    "paysim_columns_lightgbm": {
+      "TRANSFER": {
+        "auc": 0.9984,
+        "auc_pr": 0.9855,
+        "tpr_at_5pct_fpr": 0.997
+      },
+      "CASH_OUT": {
+        "auc": 0.9921,
+        "auc_pr": 0.6725,
+        "tpr_at_5pct_fpr": 0.9974
+      }
+    }
+  },
+  "floor": {
+    "TRANSFER": {
+      "a_aucpr_over_base_rate": 4.86,
+      "a_auc_over_chance": 0.2929,
+      "a_pass": true,
+      "b_ceiling_auc": 0.8117,
+      "b_ceiling_tpr5": 0.3521,
+      "b_pass": true,
+      "c_gap": 0.0188,
+      "c_pass": true,
+      "d_history_auc": 0.7834,
+      "d_history_auc_pr": 0.0625,
+      "d_pass": true
+    },
+    "CASH_OUT": {
+      "a_aucpr_over_base_rate": 5.16,
+      "a_auc_over_chance": 0.3064,
+      "a_pass": true,
+      "b_ceiling_auc": 0.8222,
+      "b_ceiling_tpr5": 0.3542,
+      "b_pass": true,
+      "c_gap": 0.0158,
+      "c_pass": true,
+      "d_history_auc": 0.8014,
+      "d_history_auc_pr": 0.0184,
+      "d_pass": true
+    }
+  }
+}

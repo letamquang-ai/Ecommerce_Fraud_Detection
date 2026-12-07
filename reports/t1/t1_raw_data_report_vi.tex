@@ -1,0 +1,432 @@
+% Báo cáo kỹ thuật Task 1: bộ dữ liệu thô đã ghép (tiếng Việt). Biên dịch bằng XeLaTeX, hai lần.
+% Mọi con số lấy từ generated/*_vi.tex, do t1_data.report_numbers sinh ra từ kết quả kiểm tra.
+\input{preamble.tex}
+\fancyhead[L]{\small\sffamily Task 1: bộ dữ liệu thô đã ghép}
+\fancyhead[R]{\small\sffamily Nhập môn Phân tích kinh doanh}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\appendixname}{Phụ lục}
+\input{generated/numbers_vi.tex}
+\input{generated/lift_chart_vi.tex}
+\input{generated/auc_chart_vi.tex}
+\pgfplotsset{/pgf/number format/.cd, fixed, precision=2, use comma, 1000 sep={.}}
+
+\begin{document}
+
+\begin{center}
+{\sffamily\small Nhập môn Phân tích kinh doanh · Phát hiện gian lận thanh toán thời gian thực cho sàn thương mại điện tử}\\[10pt]
+{\sffamily\LARGE\bfseries\color{ink} Task 1: Bộ dữ liệu thô đã ghép}\\[4pt]
+{\sffamily\large Giao dịch PaySim cùng lớp ngữ cảnh tự sinh: thiết kế và kiểm tra nghiệm thu}\\[10pt]
+{\small Báo cáo kỹ thuật, ngày 04/12/2026}\\[2pt]
+{\small Phạm vi dữ liệu: toàn bộ \V{rowsSource} giao dịch PaySim, \V{steps} giờ (một tháng)}
+\end{center}
+
+\vspace{4pt}
+\noindent\fcolorbox{ink!30}{dimfill}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+\textbf{Tóm tắt.} Lớp ngữ cảnh đem lại cho mô hình phát hiện gian lận thông tin có thật và học được, với độ khó gần bằng dữ liệu thật, và không trường tự sinh nào tự lộ nhãn.
+\begin{itemize}[leftmargin=12pt]
+\item \textbf{Mô hình nhận được gì.} Một mô hình LightGBM chuẩn, không tinh chỉnh, chỉ được xem loại giao dịch và \V{nColsGenerated} cột tự sinh, đạt AUC \V{lgbAucT} ở \ty{TRANSFER} và \V{lgbAucC} ở \ty{CASH\_OUT}. Khi chặn nhầm 5\% giao dịch hợp lệ, nó bắt được \V{lgbTprT} và \V{lgbTprC} số gian lận. Mức này chỉ cách mức trần lý thuyết (\V{ceilAucT} và \V{ceilAucC}) không quá \V{maxGap} AUC; mức trần là điểm tốt nhất có thể đạt từ các tín hiệu ẩn đứng sau các cột này. Lịch sử theo thiết bị và theo khách không thêm được gì ngoài mức đó.
+\item \textbf{Gần với dữ liệu thật.} Cùng mô hình đó, chạy trên các cột ngữ cảnh của dữ liệu thật IEEE-CIS, cũng không có số tiền, đạt AUC \V{ieeeCtxAuc} và bắt được \V{ieeeCtxTpr}: bắt được tỷ lệ gian lận gần như nhau, với AUC thấp hơn ở đây một chút.
+\item \textbf{Không trường nào tự lộ nhãn.} Một trường tự sinh đứng riêng chỉ làm tỷ lệ gian lận tăng tối đa \V{maxLift} lần và có AUC cao nhất \V{maxAuc}; nếu chặn theo nó thì trong số bị chặn có nhiều nhất \V{maxPrecision} là gian lận. Thông tin nằm ở tổ hợp nhiều tín hiệu, giống dữ liệu thật.
+\item \textbf{Hai điều cần lưu ý.} Bốn cột số dư của PaySim lộ nhãn: mô hình có chúng đạt AUC \V{paysimAucT}, và chính tác giả PaySim ghi rằng không được dùng chúng để phát hiện gian lận. Bản thô giữ chúng để truy vết, nhưng chúng không phải đặc trưng; bỏ chúng đi, số tiền cộng lớp ngữ cảnh đạt AUC \V{AmtCtxAucT} và \V{AmtCtxAucC}. Và có một giả định chưa đo được: nếu \V{sensNewPayee} thay vì \V{newPayeeLZero} khách thường chuyển cho người nhận lần đầu, mức trần ở \ty{TRANSFER} hạ xuống AUC \V{sensCeilAucT} và chỉ bắt được \V{sensCeilTprT}.
+\end{itemize}
+Bản thô có \V{rowsRaw} dòng và \V{nCols} cột. Mọi con số trong báo cáo do chương trình kiểm tra đi kèm tính trên toàn bộ dữ liệu, với hạt giống ngẫu nhiên cố định, rồi tự điền vào báo cáo, nên chạy lại sẽ ra đúng các số này.}}
+
+\medskip
+\textbf{Cách đếm.} Mọi phép đo gian lận được làm riêng trong \ty{TRANSFER} và \ty{CASH\_OUT}, hai loại duy nhất có gian lận. Các số đếm tính theo \emph{dòng giao dịch}, trừ chỗ ghi rõ ``theo khách hàng''.
+
+% =====================================================================
+\section{Bài toán kinh doanh và chỉ số}
+
+\textbf{Câu hỏi.} Giao dịch nào đang đến có khả năng là gian lận, và sàn nên cân bằng giữa chặn gian lận và để khách thật thanh toán trơn tru như thế nào?
+
+Nhóm đóng vai bộ phận phân tích rủi ro của một sàn TMĐT có ví điện tử riêng. Mỗi giao dịch được chấm điểm ngay lúc đến và rơi vào một trong ba vùng: tự duyệt, chuyển người xét, hoặc tự chặn.
+
+\begin{table}[H]
+\centering\small
+\caption{Chỉ số kinh doanh}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+Chỉ số & Định nghĩa & Vì sao quan trọng \\
+\midrule
+Tỷ lệ gian lận & Số giao dịch gian lận chia tổng số giao dịch; đo thêm theo giá trị tiền & Quy mô vấn đề: \V{fraudRate} số dòng trong dữ liệu này \\
+Tỷ lệ chặn nhầm & Số giao dịch hợp lệ bị chặn hoặc bị giữ lại để xét, chia tổng số giao dịch hợp lệ & Mỗi lần chặn nhầm là một khách thật bị làm phiền, có thể bỏ đơn \\
+Thiệt hại tránh được & $\sum$ số tiền gian lận bị chặn $-\; c_{\mathrm{xét}} \times$ số giao dịch chuyển người xét $-\; c_{\mathrm{nhầm}} \times$ số giao dịch hợp lệ bị chặn; đơn giá $c_{\mathrm{xét}}$ và $c_{\mathrm{nhầm}}$ do Task 4 đặt & Gộp hai tỷ lệ trên thành một con số tiền để chọn ngưỡng \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Dữ liệu gốc}
+
+\textbf{Nguồn.} Dữ liệu nền là PaySim, một tháng giao dịch ví điện tử do bộ mô phỏng sinh ra, được hiệu chỉnh theo nhật ký thật (nguồn PAYSIM): \V{rowsSource} dòng, \V{nColsPaysim} cột, \V{steps} bước, mỗi bước một giờ. Có \V{fraudRows} dòng gian lận (\V{fraudRate}), chỉ nằm ở \ty{TRANSFER} (\V{fraudTransfer} dòng) và \ty{CASH\_OUT} (\V{fraudCashout} dòng). Tháng dữ liệu được đặt là 01/09/2026 đến 01/10/2026, giờ Việt Nam.
+
+\begin{table}[H]
+\centering\small
+\caption{Các loại giao dịch PaySim hiểu theo nghiệp vụ ví trên sàn TMĐT}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Loại & Ý nghĩa trên sàn \\
+\midrule
+\ty{PAYMENT} & Thanh toán đơn hàng \\
+\ty{TRANSFER} & Chuyển tiền giữa hai ví \\
+\ty{CASH\_OUT} & Rút tiền về ngân hàng hoặc đại lý \\
+\ty{CASH\_IN} & Nạp tiền \\
+\ty{DEBIT} & Trích nợ sang ngân hàng \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Ba lỗ rò sẵn có của PaySim.} Đây là đặc điểm của bộ mô phỏng, không phải của gian lận thật (Bảng~\ref{tab:leaks}). Hệ quả: mô hình chỉ dùng các cột gốc của PaySim đạt AUC \V{paysimAucT}. Tác giả PaySim ghi rõ không được dùng bốn cột số dư để phát hiện gian lận, vì giao dịch bị phát hiện gian lận đã bị huỷ. Nhóm \emph{giữ nguyên} các cột gốc trong bản thô để truy vết được về nguồn, và ghi rõ trong từ điển dữ liệu; chúng không phải đặc trưng (Mục~\ref{sec:handoff} liệt kê các cột Task 3 được dùng). Lỗ rò giờ được gỡ khỏi thời gian giao dịch: giữ ngày của PaySim nhưng sinh lại giờ trong ngày (Mục~\ref{sec:time}). Phép đo giá trị của lớp ngữ cảnh (Mục~\ref{sec:accept}) không dùng tất cả những cột này.
+
+\begin{table}[H]
+\centering\small
+\caption{Các lỗ rò có sẵn trong PaySim}\label{tab:leaks}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Lỗ rò & Số đo \\
+\midrule
+Số tiền bằng số dư trước giao dịch & \V{drainFraud} trên \V{fraudRows} dòng gian lận có đặc điểm này; không dòng \ty{TRANSFER} hay \ty{CASH\_OUT} hợp lệ nào có \\
+Giờ của bước (step) & Gian lận rải đều theo giờ, còn giao dịch hợp lệ dồn vào ban ngày. Từ 00:00 đến 05:59, \V{nightFraud} trên \V{nightRows} dòng \ty{TRANSFER} và \ty{CASH\_OUT} là gian lận (\V{nightRate}), gấp \V{nightLift} lần mức trung bình. Ngoài ra \V{afterFourHundred} số gian lận rơi vào sau giờ thứ 400, lúc giao dịch hợp lệ đã thưa \\
+Trần đúng 10.000.000 & Bộ mô phỏng cắt mỗi vụ gian lận thành các khoản tối đa 10 triệu. Cả \V{capCashout} dòng \ty{CASH\_OUT} có số tiền đúng 10 triệu đều là gian lận \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Cách sinh lớp ngữ cảnh}
+
+\subsection{Nguyên tắc}
+\begin{itemize}
+\item \textbf{Nhãn chỉ được dùng một lần:} để chọn kịch bản ẩn cho mỗi dòng. Mọi thứ khác đều sinh từ kịch bản đó, phần lớn qua chín tín hiệu có/không theo bảng xác suất ở Phụ lục~\ref{app:params}. Chỉ một chi tiết đọc thẳng kịch bản: giờ trong ngày (gian lận lệch về đêm, Mục~\ref{sec:time}).
+\item \textbf{Không tín hiệu nào đứng một mình nói lên gian lận.} Mỗi dấu hiệu ``lạ'' đều có một nhóm khách thật làm điều tương tự với tỷ lệ đáng kể: người đi làm xa gửi tiền về quê thì chênh tỉnh; người vừa đổi điện thoại thì dùng thiết bị mới; người dùng VPN thì có IP nước ngoài; cả gia đình dùng chung một máy.
+\item \textbf{Khách hàng được gắn vào dòng chỉ dựa vào tín hiệu,} không dựa vào nhãn. Dòng có tín hiệu ``tài khoản mới'' được gắn vào một khách mới mở tài khoản; dòng có tín hiệu ``Android'' được gắn vào một khách dùng Android. Thiết bị dùng chung giữa các tài khoản không liên quan cũng được gom theo cách đó. Nhờ vậy lịch sử của khách hay của thiết bị không mang thêm thông tin nào về gian lận ngoài chính các tín hiệu.
+\end{itemize}
+
+Hình~\ref{fig:pipeline} mô tả toàn bộ quy trình bằng biểu đồ hoạt động UML.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm and 4mm]
+\node[start] (s) {};
+\node[act, right=of s] (a1) {Đọc tệp PaySim\\(giữ nguyên các cột gốc)};
+\node[act, right=of a1] (a2) {Chọn kịch bản ẩn cho từng dòng\\\textbf{(bước duy nhất đọc nhãn)}};
+\node[act, right=of a2] (a3) {Rút chín tín hiệu có/không theo bảng xác suất};
+\node[act, right=of a3] (a4) {Gắn khách hàng, thiết bị, tỉnh và IP qua các tín hiệu};
+\node[privobj, below=9mm of a4] (clean) {\underline{bản đúng}\\(giữ riêng)};
+\node[act, left=of clean, text width=2.6cm] (a5) {Cài lỗi chất lượng dữ liệu\\(chọn dòng không nhìn nhãn)};
+\node[obj, left=of a5] (raw) {\underline{bản thô}\\(giao cho Task 2)};
+\node[stop, left=of raw] (e) {};
+\node[privobj, below=6mm of a5] (log) {\underline{nhật ký lỗi}\\(giữ riêng)};
+\node[act, below=6mm of clean] (chk) {Kiểm tra nghiệm thu\\(Mục~\ref{sec:accept})};
+\draw[flow] (s) -- (a1); \draw[flow] (a1) -- (a2); \draw[flow] (a2) -- (a3); \draw[flow] (a3) -- (a4);
+\draw[oflow] (a4) -- (clean); \draw[oflow] (clean) -- (a5); \draw[oflow] (a5) -- (raw); \draw[flow] (raw) -- (e);
+\draw[oflow] (a5) -- (log); \draw[oflow] (clean) -- (chk);
+\end{tikzpicture}
+\caption{Quy trình tạo bản thô (biểu đồ hoạt động UML; ô có tên gạch chân là đối tượng dữ liệu, mũi tên nét đứt là luồng đối tượng). Các đối tượng tô màu được Task 1 giữ riêng cho tới khi xong phân tích khám phá.}\label{fig:pipeline}
+\end{figure}
+
+\subsection{Kịch bản ẩn}
+Gian lận chia theo phía bị hại (\ty{TRANSFER}: F1 \V{mixFOne}, F2 \V{mixFTwo}, F3 \V{mixFThree}) và phía rút tiền (\ty{CASH\_OUT}: F4 hai phần ba, F5 một phần ba). Căn cứ: khoảng 45\% thiệt hại gian lận ở Anh là lừa đảo để nạn nhân tự chuyển tiền, và theo UK Finance, hai phần ba tài khoản trung gian là tài khoản cũ của khách. Dòng hợp lệ dùng cùng một tỷ trọng nhóm cho cả năm loại giao dịch, để nhóm không trở thành biến thay thế cho loại giao dịch.
+
+\begin{table}[H]
+\centering\small
+\caption{Kịch bản ẩn. Gian lận tính theo số dòng; nhóm hợp lệ tính theo tỷ trọng trong số dòng hợp lệ}
+\begin{tabular}{@{}l l r@{}}
+\toprule
+Mã & Kịch bản & Số dòng \\
+\midrule
+F1 & Lừa đảo để nạn nhân tự chuyển tiền, trên chính máy của nạn nhân & \V{rowsF1} \\
+F2 & Chiếm tài khoản từ một máy lạ & \V{rowsF2} \\
+F3 & Chiếm tài khoản bằng mã độc điều khiển từ xa ngay trên máy nạn nhân & \V{rowsF3} \\
+F4 & Tài khoản cũ bị thuê làm tài khoản trung gian để rút tiền & \V{rowsF4} \\
+F5 & Tài khoản mới mở để bán hoặc cho thuê & \V{rowsF5} \\
+\midrule
+& \textbf{Tổng số gian lận} & \textbf{\V{fraudRows}} \\
+\midrule
+Mã & Nhóm hợp lệ & Tỷ trọng \\
+\midrule
+L0 & Khách thường & \V{shareL0} \\
+L1 & Khách mới (tài khoản dưới 30 ngày) & \V{shareL1} \\
+L2 & Vừa đổi điện thoại & \V{shareL2} \\
+L3 & Đang ở nước ngoài & \V{shareL3} \\
+L4 & Gửi tiền về quê hoặc cho người nhà ở tỉnh khác & \V{shareL4} \\
+L5 & Dùng VPN & \V{shareL5} \\
+L6 & Phiên lạ nhưng hợp lệ: mượn máy, quên mật khẩu, đổi SIM & \V{shareL6} \\
+L7 & Máy dùng chung trong gia đình & \V{shareL7} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Chín tín hiệu}
+\begin{enumerate}[itemsep=0pt]
+\item Tài khoản dưới 30 ngày tuổi.
+\item Thiết bị mới gắn vào tài khoản hôm nay.
+\item Phiên qua web.
+\item Máy Android, xét trong phiên ứng dụng.
+\item Tỉnh người nhận khác tỉnh của khách.
+\item Có lần đăng nhập, OTP hoặc thanh toán lỗi trong 24 giờ trước.
+\item IP ở nước khác nước của địa chỉ thanh toán.
+\item Thiết bị có cả khách khác dùng.
+\item Lần đầu chuyển cho người nhận này. Với \ty{CASH\_OUT} là lần đầu rút ở điểm này; với \ty{PAYMENT} là lần đầu mua của người bán này.
+\end{enumerate}
+Xác suất của từng tín hiệu theo từng kịch bản, cùng nguồn căn cứ, nằm ở Phụ lục~\ref{app:params}. Phần lớn các con số là suy luận có neo vào bằng chứng, vì không có nguồn công khai nào đo đúng các đại lượng này cho ví điện tử Việt Nam.
+
+\subsection{Từ tín hiệu ra các cột}
+\textbf{Khách hàng.} Có \V{customers} khách, trung vị mỗi khách \V{rowsPerCustMedian} giao dịch trong tháng; 90\% khách có không quá \V{rowsPerCustNinety} giao dịch, nhiều nhất \V{rowsPerCustMax}.
+\begin{itemize}
+\item \emph{Khách lâu năm:} đầu tháng, tuổi tài khoản bằng 30 ngày cộng một số ngày theo phân phối log-chuẩn có trung vị \V{ageMedian}, tối đa 12 năm. Mức hoạt động khác nhau giữa các khách theo phân phối log-chuẩn, khách hoạt động nhiều nhất cũng không quá \V{activityCap} lần trung vị.
+\item \emph{Khách có tài khoản dưới 30 ngày tuổi:} \V{newCustomers} khách, trong đó \V{openedInWindow} khách mở tài khoản ngay trong tháng. Mọi giao dịch của họ nằm trong cùng một tuần, nên tuổi tài khoản luôn dưới 30 ngày ở mọi dòng. Giống khách lâu năm, phiên trên điện thoại chính và trên thiết bị khác của họ được trộn lẫn.
+\end{itemize}
+Tài khoản mở trong tháng không có lịch sử trước đó, nên số lần đã giao dịch với một người nhận không bao giờ vượt số giao dịch mà khách đã làm tới lúc đó.
+
+\textbf{Thiết bị.}\label{sec:devices} Mỗi khách có một điện thoại chính, cố định hệ điều hành (\V{androidShare} Android), có thể dùng chung với 1--3 người nhà, cùng một thiết bị riêng cho phiên web. Trình duyệt phụ thuộc hệ điều hành (không có Safari ngoài máy Apple, Edge chỉ có trên máy tính). Mỗi phiên dùng máy quen của khách, một máy hoàn toàn mới, hoặc một máy dùng chung với các tài khoản không liên quan (máy mượn, máy tính ở cửa hàng hay văn phòng, điện thoại chuyền tay), gom thành nhóm 2--4 dòng mỗi máy mà không nhìn kịch bản. Tổng cộng có \V{devices} thiết bị, trong đó \V{devicesShared} thiết bị có từ hai khách trở lên dùng. Số ngày thiết bị đã gắn với tài khoản tăng đều theo thời gian trong cùng một cặp khách và thiết bị, không bao giờ vượt tuổi tài khoản, và chỉ bằng 0 khi thiết bị mới gắn hôm nay hoặc tài khoản mới mở hôm nay.
+
+Vì thiết bị dùng chung được gom mà không nhìn kịch bản, lịch sử của một thiết bị không thêm gì ngoài các tín hiệu. Đặc trưng ``thiết bị này từng có gian lận'', tính theo đúng thứ tự thời gian, chỉ làm tỷ lệ gian lận tăng \V{devHistLiftT} lần ở \ty{TRANSFER} và \V{devHistLiftC} lần ở \ty{CASH\_OUT}, bắt được \V{devHistRecallT} và \V{devHistRecallC} số gian lận. Điều kiện (d) ở Mục~\ref{sec:accept} kiểm cùng điều này cho mọi đặc trưng lịch sử theo thiết bị và theo khách.
+
+\textbf{Tỉnh.} Dùng 34 tỉnh, thành sau sáp nhập tháng 7/2025, phân bố theo dân số. Sáu thành phố trực thuộc trung ương được nhân trọng số 1,5, vì người mua sắm trực tuyến tập trung ở đó. Chênh tỉnh \emph{gần như trung tính} về gian lận: \V{provLZero} giao dịch hợp lệ thông thường có chênh tỉnh, so với \V{provFraudLow}--\V{provFraudHigh} giao dịch gian lận.
+
+\textbf{Giờ trong ngày.}\label{sec:time} Thời gian giao dịch giữ ngày của PaySim và sinh lại giờ trong ngày. Dòng hợp lệ theo phân bố lượng giao dịch theo giờ của thanh toán thẻ trực tuyến trong IEEE-CIS; dòng gian lận theo cùng phân bố đó nhân với tỷ lệ gian lận theo giờ của IEEE-CIS so với mức trung bình (IEEE-CIS không có múi giờ; giờ vắng nhất được đặt vào 04:00). Từ 00:00 đến 05:59 có \V{evNightShareLegit} số dòng hợp lệ và \V{evNightShareFraud} số dòng gian lận \ty{TRANSFER} và \ty{CASH\_OUT}, nên tỷ lệ gian lận ban đêm gấp \V{evNightLift} lần trung bình, thay vì \V{nightLift} lần như PaySim. Cột step giữ nguyên giờ gốc của PaySim để truy vết.
+
+\textbf{IP.}\label{sec:ip} IP trong nước được định vị về đúng tỉnh của khách trong \V{ipSameProvince} trường hợp; còn lại định vị về cổng mạng ở Hà Nội, TP.~Hồ Chí Minh hoặc Đà Nẵng, đúng như IP di động ở Việt Nam thường bị định vị. IP nước ngoài lấy từ một trong hai danh sách: danh sách khu vực gồm các nước người Việt hay du lịch hoặc đi làm (có cả Campuchia), và danh sách các điểm thoát VPN phổ biến. Danh sách nào được dùng thì rút theo cùng một tỷ lệ cho mọi dòng (\V{ipVpnShare} là VPN), không đọc kịch bản, nên nước của IP nước ngoài không nói thêm gì ngoài việc ``ở nước ngoài'', khớp với dữ liệu thật: yêu cầu từ nước ngoài trong bộ BAF chỉ làm rủi ro tăng khoảng 2 lần. Khách có địa chỉ thanh toán ở nước ngoài mà có IP nước ngoài thì hoặc đang về Việt Nam, hoặc đang dùng VPN.
+
+\textbf{Số đếm đi kèm tín hiệu.} Số lần lỗi trong 24 giờ bằng 1 cộng một số ngẫu nhiên Poisson trung bình \V{failedPoisson}; số lần đã giao dịch với người nhận trong 90 ngày theo phân phối hình học. Cả hai có cùng phân phối cho gian lận và hợp lệ, nên con số cụ thể không mang thêm thông tin ngoài bản thân tín hiệu.
+
+% =====================================================================
+\section{Bản thô: lỗi dữ liệu đã cài}
+
+Dữ liệu được sinh theo thứ tự \emph{bản đúng $\rightarrow$ cài lỗi $\rightarrow$ bản thô} (Hình~\ref{fig:pipeline}). Chỉ bản thô được giao. Các lỗi mô phỏng những kiểu hỏng thường gặp của nhật ký thanh toán thật: thiếu giá trị do một dịch vụ lỗi hoặc ngừng chạy; dòng bị ghi hai lần khi hệ thống gửi lại; cùng một giá trị viết nhiều cách (chữ hoa, chữ thường, có dấu, không dấu, tên tỉnh trước và sau sáp nhập); giá trị mặc định sai như ngày 01/01/1970; thời gian lẫn định dạng và múi giờ. Bản thô có \V{rowsRaw} dòng: \V{rowsSource} dòng gốc cộng \V{rowsDup} dòng trùng.
+
+\textbf{Lỗi không mang thông tin về nhãn.} Các dòng bị cài lỗi được chọn mà không nhìn nhãn. Kiểm trong \ty{TRANSFER} và \ty{CASH\_OUT}, trên những dòng có giá trị ở cột đó, tỷ lệ dòng bị cài lỗi gần như bằng nhau giữa gian lận và hợp lệ: trùng dòng \V{qDupFraud} so với \V{qDupLegit}; thiếu IP \V{qIpFraud} so với \V{qIpLegit}. Ngoại lệ duy nhất là vài giờ dịch vụ đếm lỗi đăng nhập ngừng chạy: nó trúng \V{qOutageFraud} dòng gian lận nhưng \V{qOutageLegit} dòng hợp lệ, vì khoảng ngừng rơi vào sáng ngày 9/9. Đó là một trong những ngày PaySim có nhiều giao dịch hợp lệ nhất, trong khi gian lận rải đều qua các ngày; thêm nữa gian lận ít vào buổi sáng. Đây là hiệu ứng thời gian, không phải lỗi được chọn theo nhãn.
+
+\textbf{Đáp án được giữ riêng} cho tới khi Task 2 làm xong phân tích khám phá, để phần phân tích tự phát hiện vấn đề: gồm bản đúng, nhật ký từng lỗi đã cài, hướng dẫn làm sạch và phần chương trình cài lỗi. Tất cả sẽ được đưa lên repo khi phân tích xong. Sau đó đáp án dùng để chấm kết quả làm sạch: so bản đã làm sạch với bản đúng.
+
+% =====================================================================
+\section{Kiểm tra nghiệm thu}\label{sec:accept}
+
+\subsection{Trần: không trường nào lộ nhãn}
+Quy tắc: lift không quá \V{limLift}, độ chính xác dưới \V{limPrecision}, và AUC của một trường đứng riêng không quá \V{limAuc}. \emph{Lift} là tỷ lệ gian lận trong nhóm có tín hiệu chia cho tỷ lệ gian lận chung. \emph{Độ chính xác} là phần trăm số bị chặn là gian lận thật, nếu chặn mọi dòng có tín hiệu. Các tín hiệu được đo trên các cột như một nhà phân tích tự tính lại từ bản đúng (Bảng~\ref{tab:signals}, Hình~\ref{fig:lift}). \textbf{Kết quả: \V{ceilingPass}.}
+
+\begin{table}[H]
+\centering\small
+\caption{Từng tín hiệu tự sinh khi đứng riêng (ban đêm: thời gian giao dịch từ 00:00 đến 05:59)}\label{tab:signals}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l rr rr rr@{}}
+\toprule
+& \multicolumn{2}{c}{Lift} & \multicolumn{2}{c}{Độ chính xác} & \multicolumn{2}{c}{AUC} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Tín hiệu & \ty{TRANSFER} & \ty{CASH\_OUT} & \ty{TRANSFER} & \ty{CASH\_OUT} & \ty{TRANSFER} & \ty{CASH\_OUT} \\
+\midrule
+\inputrows generated/signals_vi.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[t1bars, height=7.8cm, bar width=4pt, xmin=0, xmax=5.6, symbolic y coords/.expanded=\liftlabels,
+  xlabel={Lift (tỷ lệ gian lận khi có tín hiệu / tỷ lệ gian lận chung)}]
+\addplot[fill=seriesC, draw=none] coordinates {\liftC};
+\addplot[fill=seriesT, draw=none] coordinates {\liftT};
+\legend{\ty{CASH\_OUT}, \ty{TRANSFER}}
+\draw[ink, dashed, line width=0.6pt] (axis cs:5,{[normalized]-0.5}) -- (axis cs:5,{[normalized]10.5});
+\node[font=\scriptsize\sffamily, text=ink, anchor=east] at (axis cs:5,{[normalized]10.2}) {giới hạn \V{limLift}};
+\end{axis}
+\end{tikzpicture}
+\caption{Lift của từng tín hiệu khi đứng riêng; đường nét đứt là giới hạn \V{limLift}. Số liệu cũng có trong Bảng~\ref{tab:signals}.}\label{fig:lift}
+\end{figure}
+
+Tỷ lệ gian lận nền là \V{baseT} ở \ty{TRANSFER} và \V{baseC} ở \ty{CASH\_OUT}, nên cùng một lift cho độ chính xác thấp hơn ở \ty{CASH\_OUT}. Các cột phân loại cũng đều đạt: không giá trị nào có từ 1.000 dòng trở lên mà lift vượt \V{limLift} (cao nhất là \V{maxCategoryLift}, một nước của IP ở \ty{CASH\_OUT}), và AUC của cả cột không quá \V{maxCategoryAuc}. AUC cao nhất của một cột số là \V{maxNumericAuc}, thuộc về số lần đã giao dịch với người nhận ở \ty{TRANSFER}. Khi chỉ giữ dòng gian lận đầu tiên của mỗi khách, các lift gần như không đổi (cao nhất \V{maxFirstLift}), nên tín hiệu không bị thổi phồng do một khách có nhiều dòng gian lận, lỗi đã gặp ở IEEE-CIS.
+
+\textbf{Tổ hợp tín hiệu nằm trong dải của dữ liệu thật}, bộ ba mạnh nhất ở \ty{CASH\_OUT} chạm mép trên của dải nhưng chỉ bắt \V{best3RecallC} số gian lận (Bảng~\ref{tab:combo}). Giờ ban đêm, đo cùng các tín hiệu tự sinh, tự nó làm tỷ lệ gian lận tăng \V{evNightLift} lần, giống IEEE-CIS.
+
+\begin{table}[H]
+\centering\small
+\caption{Tổ hợp tín hiệu tốt nhất (có đủ mọi tín hiệu trong tổ hợp)}\label{tab:combo}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X l@{}}
+\toprule
+& \ty{TRANSFER} & \ty{CASH\_OUT} & Dữ liệu thật (BAF, IEEE-CIS) \\
+\midrule
+Cặp tốt nhất & \V{best2NameT}: lift \V{best2LiftT}, độ chính xác \V{best2PrecT} & \V{best2NameC}: lift \V{best2LiftC}, độ chính xác \V{best2PrecC} & lift 6--11 \\
+Bộ ba tốt nhất & \V{best3NameT}: lift \V{best3LiftT}, độ chính xác \V{best3PrecT}, bắt \V{best3RecallT} số gian lận & \V{best3NameC}: lift \V{best3LiftC}, độ chính xác \V{best3PrecC} & lift 11--15 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Sàn: thông tin cài vào phải có thật và học được}
+\textbf{Cây thước} là hai mô hình chuẩn, cố định từ trước, không tinh chỉnh: hồi quy logistic với đầu vào được chuẩn hóa, và LightGBM với thiết lập thận trọng (300 cây, tốc độ học 0,05, mỗi lá ít nhất 200 dòng). Khi gian lận chỉ chiếm khoảng 0,1\% số dòng, thiết lập mặc định của LightGBM (100 cây, tốc độ học 0,1, mỗi lá 20 dòng) khiến mô hình học vẹt nhiễu: huấn luyện như dưới đây với số tiền và các cột ngữ cảnh, thiết lập mặc định chỉ đạt AUC \V{lgbDefaultAucC} ở \ty{CASH\_OUT}, so với \V{lgbConservAucC} khi dùng thiết lập thận trọng. Nhờ phép so này mới phân biệt được thước kém với dữ liệu kém. Cả hai được huấn luyện chung trên 70\% dòng \ty{TRANSFER} và \ty{CASH\_OUT} đầu tiên theo thời gian và chấm trên 30\% sau. Chúng chỉ thấy loại giao dịch cùng các cột tự sinh: không thấy số tiền, giờ trong ngày và các cột rò của PaySim. Số khách trên một thiết bị được đếm theo thứ tự thời gian, đúng như hệ thống chạy thật nhìn thấy.
+
+Trong phần chấm, tỷ lệ gian lận cao hơn mức chung (\V{testBaseT} ở \ty{TRANSFER}, \V{testBaseC} ở \ty{CASH\_OUT}), vì cuối tháng giao dịch hợp lệ thưa đi trong khi gian lận vẫn đều. Vì vậy AUC-PR được so với tỷ lệ nền của chính phần chấm.
+
+\textbf{Mức trần lý thuyết} được tính đúng bằng công thức đã dùng để sinh dữ liệu: xác suất gian lận khi biết chín tín hiệu ẩn. Tín hiệu nào không để lại dấu vết trong các cột của một dòng thì bị bỏ khỏi dòng đó: hệ điều hành điện thoại ở phiên web, và phép so tỉnh với khách có địa chỉ thanh toán ở nước ngoài. Đó là điểm tốt nhất có thể đạt từ chín tín hiệu; giờ trong ngày là phần duy nhất của dữ liệu đọc kịch bản ngoài chúng, và cây thước không thấy giờ. Có một cột lệch nhẹ khỏi tín hiệu của nó: tài khoản mở trong tháng chưa từng giao dịch với ai, nên \V{forcedNewPayeeT} dòng \ty{TRANSFER} và \V{forcedNewPayeeC} dòng \ty{CASH\_OUT} hiện là người nhận lần đầu dù tín hiệu tắt; mức trần dùng tín hiệu. Mức trần được chấm trên đúng các dòng kiểm tra của cây thước. \textbf{Kết quả: \V{floorPass}} (Bảng~\ref{tab:floor}, Hình~\ref{fig:auc}).
+
+\begin{table}[H]
+\centering\small
+\caption{Các điều kiện sàn}\label{tab:floor}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{3.3cm} l@{}}
+\toprule
+Điều kiện & \ty{TRANSFER} & \ty{CASH\_OUT} & Kết quả \\
+\midrule
+(a) Cây thước thắng hẳn đoán mò: AUC-PR ít nhất \V{limAucprRatio} lần tỷ lệ nền, AUC ít nhất \V{limAucFloor} & AUC-PR gấp \V{lgbPrRatioT} lần; AUC \V{lgbAucT} & AUC-PR gấp \V{lgbPrRatioC} lần; AUC \V{lgbAucC} & đạt \\
+(b) Mức trần lý thuyết nằm trong dải dữ liệu thật: AUC \V{limBandAucLow}--\V{limBandAucHigh}, bắt \V{limBandTprLow}--\V{limBandTprHigh} khi chặn nhầm 5\% & AUC \V{ceilAucT}; bắt \V{ceilTprT} & AUC \V{ceilAucC}; bắt \V{ceilTprC} & đạt \\
+(c) LightGBM cách mức trần lý thuyết không quá \V{limGap} AUC & thấp hơn \V{gapT} & thấp hơn \V{gapC} & đạt \\
+(d) LightGBM có thêm lịch sử theo thiết bị và theo khách không vượt mức trần lý thuyết & AUC \V{histAucT}; AUC-PR \V{histPrT} so với \V{ceilPrT} & AUC \V{histAucC}; AUC-PR \V{histPrC} so với \V{ceilPrC} & đạt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[t1bars, height=4.6cm, bar width=6pt, xmin=0.5, xmax=0.9, symbolic y coords/.expanded=\auclabels,
+  xlabel={AUC trên 30\% cuối tháng}, enlarge y limits=0.25,
+  nodes near coords={\pgfmathprintnumber[precision=3]{\pgfplotspointmeta}}]
+\addplot[fill=seriesC, draw=none] coordinates {\aucC};
+\addplot[fill=seriesT, draw=none] coordinates {\aucT};
+\addlegendimage{legend image code/.code={\draw[seriesThird!70!black, dashed, line width=0.8pt] (0cm,0.02cm) -- (0.4cm,0.02cm);}}
+\legend{\ty{CASH\_OUT}, \ty{TRANSFER}, {dữ liệu thật IEEE-CIS, cùng cây thước (\V{ieeeCtxAuc})}}
+\draw[seriesThird!70!black, dashed, line width=0.8pt] (axis cs:\aucIeee,{[normalized]-0.6}) -- (axis cs:\aucIeee,{[normalized]2.6});
+\end{axis}
+\end{tikzpicture}
+\caption{Cây thước so với mức trần lý thuyết. LightGBM gần chạm mức trần và đọc ra cao hơn một chút so với trên dữ liệu thật (đường nét đứt).}\label{fig:auc}
+\end{figure}
+
+Điều kiện (c) cho thấy cây thước đã học gần hết thông tin có trong dữ liệu. Điều kiện (d) cho cây thước thêm phần lịch sử mà mô hình phía sau có thể dựng từ các dòng trước của cùng thiết bị và cùng khách: có bao nhiêu dòng, bao nhiêu phần là \ty{TRANSFER} hay \ty{CASH\_OUT}, chuyển cho người nhận mới hay dùng thiết bị mới, và thời gian từ giao dịch trước của khách. Điểm không tăng, nên việc những dòng nào chung thiết bị hay chung khách không mang thêm gì ngoài các tín hiệu. Hồi quy logistic chỉ đạt AUC \V{lrAucRange}, thấp hơn LightGBM khoảng 0,1, vì thông tin nằm ở tổ hợp tín hiệu mà mô hình tuyến tính không thấy được. Điều này khớp với thiết kế.
+
+\textbf{Cây thước được thử trên dữ liệu thật trước.} Cùng hai mô hình, cùng thiết lập, cùng cách chia 70/30 theo thời gian được chạy trên IEEE-CIS (\V{ieeeRows} giao dịch thật, \V{ieeeRate} gian lận), trên các cột ngữ cảnh không có số tiền, giống như trên dữ liệu này. Khi chặn nhầm 5\%, cây thước bắt được tỷ lệ gian lận như nhau trên dữ liệu thật và trên dữ liệu này; AUC ở đây cao hơn một chút (Bảng~\ref{tab:ieee}). Thêm số tiền ở cả hai bên thì phép so vẫn giữ: AUC \V{ieeeAmtCtxAuc} trên IEEE-CIS, \V{AmtCtxAucT} và \V{AmtCtxAucC} ở đây (ở \ty{CASH\_OUT} chủ yếu nhờ mức trần 10 triệu của PaySim).
+
+\begin{table}[H]
+\centering\small
+\caption{Cây thước (LightGBM) trên dữ liệu thật và trên dữ liệu này}\label{tab:ieee}
+\begin{tabularx}{\linewidth}{@{}X l l l@{}}
+\toprule
+& AUC & Bắt khi chặn nhầm 5\% & AUC-PR / tỷ lệ nền \\
+\midrule
+IEEE-CIS, chỉ cột ngữ cảnh & \V{ieeeCtxAuc} & \V{ieeeCtxTpr} & gấp \V{ieeeCtxPrRatio} lần \\
+IEEE-CIS, số tiền + cột ngữ cảnh & \V{ieeeAmtCtxAuc} & \V{ieeeAmtCtxTpr} & gấp \V{ieeeAmtCtxPrRatio} lần \\
+IEEE-CIS, mọi cột & \V{ieeeAllAuc} & \V{ieeeAllTpr} & gấp \V{ieeeAllPrRatio} lần \\
+Dữ liệu này, chỉ cột ngữ cảnh (\ty{TRANSFER} / \ty{CASH\_OUT}) & \V{lgbAucT} / \V{lgbAucC} & \V{lgbTprT} / \V{lgbTprC} & gấp \V{lgbPrRatioT} / \V{lgbPrRatioC} lần \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Khi thêm số tiền, giờ và các cột của PaySim}
+Các phép so sánh ở Bảng~\ref{tab:amount} chỉ để tham khảo, không dùng để nghiệm thu. Chúng cho thấy mô hình phát hiện gian lận được dùng những cột nào. Riêng số tiền đã mang tín hiệu mạnh ở \ty{CASH\_OUT}, phần lớn do trần 10 triệu của bộ mô phỏng. Cột ngữ cảnh cộng thêm được nhiều: AUC của \ty{CASH\_OUT} tăng từ \V{AmtAucC} lên \V{AmtCtxAucC}, và giờ của thời gian giao dịch thêm một chút nữa, giống dữ liệu thật. Các cột số dư thì áp đảo mọi thứ. Ở \ty{TRANSFER}, chỉ riêng số dư trước giao dịch đã đẩy AUC lên \V{PreBalAucT}, vì gian lận của PaySim luôn rút sạch tài khoản. Giờ nằm trong cột step cũng làm kết quả phồng lên (AUC \ty{TRANSFER} \V{NoBalAucT}, so với \V{AmtAucT} khi chỉ có số tiền). Mô hình nào dùng các cột này sẽ chỉ học lại lỗ rò của PaySim.
+
+\begin{table}[H]
+\centering\small
+\caption{LightGBM, cùng thiết lập, khi thêm cột (AUC; tỷ lệ bắt được khi chặn nhầm 5\%)}\label{tab:amount}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Các cột & \ty{TRANSFER} & \ty{CASH\_OUT} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Các cột được dùng}} \\
+Chỉ số tiền & \V{AmtAucT}; \V{AmtTprT} & \V{AmtAucC}; \V{AmtTprC} \\
+Số tiền + cột ngữ cảnh & \V{AmtCtxAucT}; \V{AmtCtxTprT} & \V{AmtCtxAucC}; \V{AmtCtxTprC} \\
+Số tiền + cột ngữ cảnh + giờ của thời gian giao dịch & \V{AmtCtxHourAucT}; \V{AmtCtxHourTprT} & \V{AmtCtxHourAucC}; \V{AmtCtxHourTprC} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Các cột mang lỗ rò của PaySim}} \\
+Số tiền + giờ của step (không có số dư) & \V{NoBalAucT}; \V{NoBalTprT} & \V{NoBalAucC}; \V{NoBalTprC} \\
+Số tiền + số dư trước giao dịch & \V{PreBalAucT}; \V{PreBalTprT} & \V{PreBalAucC}; \V{PreBalTprC} \\
+Số tiền + cả bốn cột số dư + giờ của step & \V{paysimAucT}; \V{paysimTprT} & \V{paysimAucC}; \V{paysimTprC} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Độ nhạy: giả định về người nhận lần đầu}
+Tỷ lệ khách thường chuyển cho người nhận lần đầu là tham số quan trọng nhất mà không có số đo công khai. Nhóm đặt \V{newPayeeLZero} và chạy lại toàn bộ với \V{sensNewPayee} (Bảng~\ref{tab:sens}). Các trường vẫn không lộ nhãn. Nhưng điều kiện (b) không còn đạt: tỷ lệ bắt rơi xuống \V{sensCeilTprT} ở \ty{TRANSFER} và \V{sensCeilTprC} ở \ty{CASH\_OUT}, dưới mốc 35\%, dù AUC vẫn cao hơn IEEE-CIS. Kết quả của Task 3 và Task 4 trên \ty{TRANSFER} vì vậy nhạy với giả định này, và cần được nêu khi trình bày.
+
+\begin{table}[H]
+\centering\small
+\caption{Chạy lại với tỷ lệ người nhận lần đầu cao hơn ở khách thường}\label{tab:sens}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+& \V{newPayeeLZero} (bản giao) & \V{sensNewPayee} \\
+\midrule
+Lift của tín hiệu người nhận lần đầu ở \ty{TRANSFER} & \V{liftNewPayeeT} & \V{sensLiftNewPayeeT} \\
+Mức trần lý thuyết \ty{TRANSFER}: AUC; bắt khi chặn nhầm 5\% & \V{ceilAucT}; \V{ceilTprT} & \V{sensCeilAucT}; \V{sensCeilTprT} \\
+Mức trần lý thuyết \ty{CASH\_OUT}: AUC; bắt khi chặn nhầm 5\% & \V{ceilAucC}; \V{ceilTprC} & \V{sensCeilAucC}; \V{sensCeilTprC} \\
+LightGBM chỉ cột ngữ cảnh: AUC \ty{TRANSFER} / \ty{CASH\_OUT} & \V{lgbAucT} / \V{lgbAucC} & \V{sensLgbAucT} / \V{sensLgbAucC} \\
+Các điều kiện trần & \V{ceilingPass} & \V{sensCeilingPass} \\
+Điều kiện sàn (b) & đạt & \V{sensFloorBPass} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Một tham số đã hiệu chỉnh}\label{sec:calib}
+Một giá trị trong bảng xác suất được đặt bằng hiệu chỉnh chứ không chỉ dựa vào bằng chứng: tỷ lệ tài khoản trung gian cũ bị thuê (F4) rút ở một điểm rút lạ, đặt bằng \V{newPayeeFFour} để mức trần lý thuyết của \ty{CASH\_OUT} đạt mốc bắt 35\% của điều kiện (b). Căn cứ cho mức cao: tài khoản trung gian thường được chỉ đạo rút ở nhiều điểm khác nhau để tránh bị chú ý. Với giá trị này, lift của tín hiệu ở \ty{CASH\_OUT} là \V{newPayeeLiftCash}, vẫn xa giới hạn \V{limLift}. Vì điều kiện (b) đạt được một phần nhờ hiệu chỉnh này, nó là bằng chứng yếu hơn điều kiện (a) và (c).
+
+% =====================================================================
+\section{Bàn giao}\label{sec:handoff}
+
+\textbf{Cho Task 2 (phân tích khám phá):}
+\begin{itemize}
+\item Bản thô đầy đủ, \V{rowsRaw} dòng $\times$ \V{nCols} cột.
+\item Một bản mẫu nhỏ để xem nhanh: mọi giao dịch của 2\% khách hàng, \V{rowsSample} dòng, giữ nguyên lịch sử của từng khách.
+\item Từ điển dữ liệu, có ghi rõ ba lỗ rò của PaySim.
+\end{itemize}
+Bản thô quá lớn để đưa lên GitHub; cả nhóm tải về từ thư mục dùng chung ghi trong README. Chương trình sinh lại đúng bản thô từ tệp Kaggle.
+
+\textbf{Đề xuất cho Task 3 (đặc trưng và mô hình):}
+\begin{itemize}
+\item \textbf{Không dùng làm đặc trưng:} bốn cột số dư (quy định của tác giả PaySim; Bảng~\ref{tab:amount}), cột step (giờ và kiểu phân bố cuối tháng của bộ mô phỏng), cột cờ \col{isFlaggedFraud} (kết quả của luật riêng trong PaySim), các mã tài khoản gốc, và ngày trong tháng lấy từ thời gian giao dịch (nó giữ kiểu phân bố cuối tháng của PaySim: giao dịch hợp lệ thưa đi còn gian lận vẫn đều). Bản làm sạch sẽ bỏ hoặc tách riêng các cột này. Mọi thứ còn lại đều dùng được, kể cả giờ của thời gian giao dịch và khoảng cách giữa các giao dịch của một khách.
+\item Được dùng số tiền, nhưng không được dùng việc số tiền đúng bằng 10 triệu: cả \V{capCashout} dòng \ty{CASH\_OUT} như vậy là gian lận chỉ vì PaySim chia gian lận thành từng phần tối đa 10 triệu (Bảng~\ref{tab:leaks}). Kết quả có dùng số tiền nên báo thêm cả khi bỏ các dòng đó.
+\item Đặc trưng lịch sử theo thiết bị hay theo khách chỉ được dùng các dòng trước đó, và lịch sử gian lận chỉ được dùng các vụ đã xác nhận trước giao dịch đang chấm.
+\item Các đặc trưng đề bài gợi ý đều dựng được từ các cột có sẵn: cờ chênh địa chỉ, cờ thiết bị mới, số khách trên một thiết bị, tốc độ giao dịch của một khách, và thời gian từ lần mua trước.
+\item LightGBM nên dùng thiết lập thận trọng như cây thước, hoặc được tinh chỉnh trên tập kiểm định, không để mặc định.
+\end{itemize}
+
+% =====================================================================
+\section{Hạn chế và hướng phát triển}
+\begin{itemize}
+\item Tín hiệu phía người nhận: một tài khoản nhận tiền từ nhiều người lạ rồi rút ngay.
+\item Nối mã người nhận của PaySim với lịch sử người nhận, để ``người nhận lần đầu'' tính lại được từ dữ liệu.
+\item Mô phỏng chuỗi giao dịch liên tiếp của kẻ gian sau khi chiếm tài khoản, và một máy của kẻ gian dùng cho nhiều nạn nhân.
+\item Tính nhất quán theo thời gian trong cùng một khách: số lần lỗi trong 24 giờ trước và việc đang ở nước ngoài được rút riêng từng dòng, nên hai giao dịch gần nhau của một khách có thể không khớp nhau.
+\item Phân bố giờ theo thói quen Việt Nam (đỉnh mua sắm buổi tối) thay cho phân bố của IEEE-CIS.
+\item Phiên web cho chuyển tiền và rút tiền: giả định sàn có ví trên web, trong khi các ví lớn ở Việt Nam phần lớn chỉ cho làm việc này trên ứng dụng.
+\item Quy đổi số tiền sang VND và mô phỏng ngưỡng xác thực sinh trắc học (10 triệu mỗi giao dịch, 20 triệu mỗi ngày).
+\item Đo thực tế tỷ lệ người nhận lần đầu và các tham số đang là suy luận.
+\end{itemize}
+
+% =====================================================================
+\appendix
+\section{Bảng tham số}\label{app:params}
+P(tín hiệu\,|\,kịch bản). Cột cuối ghi nguồn căn cứ của các ô có nguồn, kèm các kịch bản mà nguồn đó hỗ trợ; danh sách mã nguồn ở Phụ lục~\ref{app:sources}. Ô không có nguồn là suy luận của nhóm, neo vào bằng chứng của cùng hàng. \calib~Giá trị đã hiệu chỉnh (Mục~\ref{sec:calib}).
+
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Xác suất của từng tín hiệu theo từng kịch bản ẩn}
+\begin{tabular}{@{}l *{13}{c} >{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Tín hiệu & F1 & F2 & F3 & F4 & F5 & L0 & L1 & L2 & L3 & L4 & L5 & L6 & L7 & Nguồn (kịch bản) \\
+\midrule
+\inputrows generated/params_vi.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Nguồn}\label{app:sources}
+{\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Mã & Nguồn \\
+\midrule
+PAYSIM & PaySim, Kaggle, bản đề bài chỉ định: \url{https://www.kaggle.com/datasets/rupakroy/online-payments-fraud-detection-dataset}; bản tải lên gốc: \url{https://www.kaggle.com/datasets/ealaxi/paysim1}; Lopez-Rojas, Elmir, Axelsson (2016), \emph{PaySim: A financial mobile money simulator for fraud detection}, EMSS. Trang dữ liệu ghi rõ không được dùng các cột số dư để phát hiện gian lận \\
+IEEE & IEEE-CIS Fraud Detection (Vesta), nhóm đo trực tiếp trên toàn bộ dữ liệu, kể cả phân bố lượng giao dịch và tỷ lệ gian lận theo giờ dùng cho thời gian giao dịch: \url{https://huggingface.co/datasets/aliceczr/ieee-fraud-detection} \\
+BAF & Bank Account Fraud, Feedzai, NeurIPS 2022: \url{https://www.kaggle.com/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022}; Jesus và cộng sự, \emph{Turning the Tables}: \url{https://arxiv.org/abs/2211.13358} \\
+GOOGLE & Doerfler và cộng sự (2019), dữ liệu chiếm tài khoản thật: \url{https://research.google/pubs/evaluating-login-challenges-as-a-defense-against-account-takeover/} \\
+BIOC & BioCatch, hành vi tài khoản trung gian: \url{https://www.biocatch.com/resources/analyst-report/emerging-case-for-proactive-mule-detection} \\
+MULE & UK Finance qua Which?: \url{https://www.which.co.uk/news/article/the-current-account-fraud-that-can-send-victims-to-prison-are-you-at-risk-auLso8i2fLPs} \\
+PSR & Payment Systems Regulator về Confirmation of Payee: \url{https://www.psr.org.uk/media/ehfnk4qh/cp21-6-confirmation-of-payee-call-for-views.pdf} \\
+OUTSEER & Outseer: 75\% giá trị gian lận ngân hàng trực tuyến đi qua tài khoản và thiết bị quen: \url{https://www.financialcontent.com/article/bizwire-2022-9-21-outseer-releases-latest-fraud-and-payments-report-showing-authorized-push-payment-app-fraud-is-rife} \\
+GSO & Điều tra di cư nội địa 2015: \url{https://vietnam.un.org/en/download/1862/13593} \\
+SC & StatCounter, thị phần hệ điều hành di động tại Việt Nam: \url{https://gs.statcounter.com/os-market-share/mobile/viet-nam} \\
+Tỉnh & Nghị quyết 202/2025/QH15 về sắp xếp đơn vị hành chính cấp tỉnh (34 tỉnh, thành từ 01/07/2025). Dân số và tọa độ trung tâm hành chính là số xấp xỉ \\
+Phương pháp & Esteban, Hyland, Rätsch (2017), huấn luyện trên dữ liệu sinh, kiểm tra trên dữ liệu thật: \url{https://arxiv.org/abs/1706.02633}; Xu và cộng sự (2019), CTGAN, NeurIPS (machine learning efficacy); Hastie, Tibshirani, Friedman, \emph{The Elements of Statistical Learning}, chương~2 (sai số Bayes trên dữ liệu mô phỏng) \\
+\bottomrule
+\end{tabularx}}
+
+\end{document}

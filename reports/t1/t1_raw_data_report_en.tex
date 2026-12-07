@@ -1,0 +1,429 @@
+% Task 1 technical report: merged raw dataset (English). Compile with XeLaTeX, twice.
+% Every number comes from generated/*_en.tex, written by t1_data.report_numbers from the check results.
+\input{preamble.tex}
+\fancyhead[L]{\small\sffamily Task 1: merged raw dataset}
+\fancyhead[R]{\small\sffamily Introduction to Business Analytics}
+\input{generated/numbers_en.tex}
+\input{generated/lift_chart_en.tex}
+\input{generated/auc_chart_en.tex}
+\pgfplotsset{/pgf/number format/.cd, fixed, precision=2}
+
+\begin{document}
+
+\begin{center}
+{\sffamily\small Introduction to Business Analytics · Real-Time Payment Fraud Detection for an E-Commerce Platform}\\[10pt]
+{\sffamily\LARGE\bfseries\color{ink} Task 1: Merged Raw Dataset}\\[4pt]
+{\sffamily\large PaySim transactions with a generated context layer: design and acceptance checks}\\[10pt]
+{\small Technical report, 4 December 2026}\\[2pt]
+{\small Data scope: all \V{rowsSource} PaySim transactions, \V{steps} hours (one month)}
+\end{center}
+
+\vspace{4pt}
+\noindent\fcolorbox{ink!30}{dimfill}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+\textbf{Summary.} The context layer gives a fraud model real, learnable information, at close to the difficulty of real data, and no generated field gives the label away.
+\begin{itemize}[leftmargin=12pt]
+\item \textbf{What a model gets from it.} A standard, untuned LightGBM model that sees only the transaction type and the \V{nColsGenerated} generated columns reaches AUC \V{lgbAucT} on \ty{TRANSFER} and \V{lgbAucC} on \ty{CASH\_OUT}. Blocking 5\% of legitimate transactions, it catches \V{lgbTprT} and \V{lgbTprC} of fraud. That is within \V{maxGap} AUC of the theoretical ceiling (\V{ceilAucT} and \V{ceilAucC}), the best score possible from the hidden signals behind these columns. Per-device and per-customer history adds nothing beyond that.
+\item \textbf{Close to real data.} The same model on the context columns of the real IEEE-CIS data, also without the amount, reaches AUC \V{ieeeCtxAuc} and catches \V{ieeeCtxTpr}: about the same share of fraud, at a slightly lower AUC than here.
+\item \textbf{No field gives the label away.} A single generated field at most raises the fraud rate \V{maxLift}$\times$ and reaches AUC \V{maxAuc}; blocking on it yields at most \V{maxPrecision} fraud among the blocked transactions. The information sits in combinations of signals, as in real data.
+\item \textbf{Two cautions.} PaySim's four balance columns leak the label: a model with them reaches AUC \V{paysimAucT}, and PaySim's authors state they must not be used for fraud detection. They stay in the raw file for traceability but are not features; without them, amount plus the context layer reaches AUC \V{AmtCtxAucT} and \V{AmtCtxAucC}. And one assumption has no measurement: if \V{sensNewPayee} rather than \V{newPayeeLZero} of ordinary customers pay a first-time payee, the \ty{TRANSFER} ceiling falls to AUC \V{sensCeilAucT} and catches \V{sensCeilTprT}.
+\end{itemize}
+The raw file has \V{rowsRaw} rows and \V{nCols} columns. Every number in this report is computed on the full data by the accompanying check program with a fixed random seed and regenerated into the report, so a rerun reproduces it exactly.}}
+
+\medskip
+\textbf{How things are counted.} Fraud measurements are made separately inside \ty{TRANSFER} and \ty{CASH\_OUT}, the only two types that contain fraud. Counts are per \emph{transaction row} unless stated ``per customer''.
+
+% =====================================================================
+\section{Business problem and KPIs}
+
+\textbf{Question.} Which incoming transactions are likely fraudulent, and how should the platform balance blocking fraud against letting genuine customers pay without friction?
+
+The team acts as the risk-analytics function of an e-commerce platform with its own wallet. Each transaction is scored as it arrives and falls into one of three bands: auto-approve, manual review, or auto-block.
+
+\begin{table}[H]
+\centering\small
+\caption{Business KPIs}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+KPI & Definition & Why it matters \\
+\midrule
+Fraud rate & Fraudulent transactions over all transactions; also measured by value & Size of the problem: \V{fraudRate} of rows in this data \\
+False-positive rate & Legitimate transactions blocked or held for review, over all legitimate transactions & Every false alarm is a genuine customer interrupted, who may abandon the order \\
+Financial loss avoided & $\sum$ amount of fraud blocked $-\; c_{\mathrm{review}} \times$ transactions reviewed $-\; c_{\mathrm{FP}} \times$ legitimate transactions blocked; the unit costs $c_{\mathrm{review}}$ and $c_{\mathrm{FP}}$ are set by Task 4 & Turns the two rates into one money figure for choosing the threshold \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Source data}
+
+\textbf{Source.} The base data is PaySim, a month of mobile-money transactions produced by a simulator calibrated on real logs (source PAYSIM): \V{rowsSource} rows, \V{nColsPaysim} columns and \V{steps} steps of one hour each. It has \V{fraudRows} fraud rows (\V{fraudRate}), only in \ty{TRANSFER} (\V{fraudTransfer}) and \ty{CASH\_OUT} (\V{fraudCashout}). The month is set to 1 September to 1 October 2026, Vietnam time.
+
+\begin{table}[H]
+\centering\small
+\caption{PaySim transaction types read as e-commerce wallet operations}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Type & Meaning on the platform \\
+\midrule
+\ty{PAYMENT} & Paying for an order \\
+\ty{TRANSFER} & Wallet-to-wallet transfer \\
+\ty{CASH\_OUT} & Withdrawal to a bank or agent \\
+\ty{CASH\_IN} & Top-up \\
+\ty{DEBIT} & Direct debit to a bank \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{PaySim's three built-in leaks.} These are features of the simulator, not of real fraud (Table~\ref{tab:leaks}). As a result, a model using only PaySim's own columns reaches AUC \V{paysimAucT}. PaySim's authors state that the four balance columns must not be used for fraud detection, because transactions detected as fraud are cancelled. The team \emph{keeps} the source columns unchanged in the raw file, so the data stays traceable to its source, and documents them in the data dictionary; they are not features (Section~\ref{sec:handoff} lists what Task 3 may use). The hour leak is removed from the event time: it keeps PaySim's day but takes a new hour of day (Section~\ref{sec:time}). The measurement of what the context layer adds (Section~\ref{sec:accept}) leaves all of these out.
+
+\begin{table}[H]
+\centering\small
+\caption{Leaks built into PaySim}\label{tab:leaks}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Leak & Measurement \\
+\midrule
+Amount equals the old balance & True for \V{drainFraud} of \V{fraudRows} fraud rows; no legitimate \ty{TRANSFER} or \ty{CASH\_OUT} row has it \\
+Hour of the step & Fraud is spread evenly over hours while legitimate volume follows the day. Between 00:00 and 05:59, \V{nightFraud} of \V{nightRows} \ty{TRANSFER} and \ty{CASH\_OUT} rows are fraud (\V{nightRate}), \V{nightLift}$\times$ the average. Also, \V{afterFourHundred} of fraud falls after hour 400, when legitimate volume has thinned \\
+Exact 10,000,000 cap & The simulator splits each fraud into pieces of at most 10 million. All \V{capCashout} \ty{CASH\_OUT} rows of exactly 10 million are fraud \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{How the context layer is generated}
+
+\subsection{Principles}
+\begin{itemize}
+\item \textbf{The label is used once:} to pick a hidden scenario for each row. Everything else is generated from that scenario, mostly through nine yes/no signals that follow the probability table in Appendix~\ref{app:params}. One detail reads the scenario directly: the hour of day (fraud leans towards the night, Section~\ref{sec:time}).
+\item \textbf{No single signal means fraud on its own.} Every ``odd'' sign has a group of genuine customers doing the same at a sizeable rate: people working away from home send money to their home province; people who just changed phone use a new device; VPN users have a foreign IP; families share one phone.
+\item \textbf{Customers are attached to rows through the signals only,} never through the label. A row with the ``new account'' signal goes to a customer who just opened an account; a row with the ``Android'' signal goes to an Android customer. Devices shared between unrelated accounts are grouped the same way. So a customer's or a device's history carries no information about fraud beyond the signals themselves.
+\end{itemize}
+
+Figure~\ref{fig:pipeline} shows the whole process as a UML activity diagram.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm and 4mm]
+\node[start] (s) {};
+\node[act, right=of s] (a1) {Read the PaySim file\\(source columns unchanged)};
+\node[act, right=of a1] (a2) {Pick a hidden scenario per row\\\textbf{(the only step that reads the label)}};
+\node[act, right=of a2] (a3) {Draw the nine yes/no signals from the probability table};
+\node[act, right=of a3] (a4) {Attach customers, devices, provinces and IP through the signals};
+\node[privobj, below=9mm of a4] (clean) {\underline{clean version}\\(kept back)};
+\node[act, left=of clean, text width=2.6cm] (a5) {Plant data-quality problems\\(rows picked without the label)};
+\node[obj, left=of a5] (raw) {\underline{raw file}\\(handed to Task 2)};
+\node[stop, left=of raw] (e) {};
+\node[privobj, below=6mm of a5] (log) {\underline{problem log}\\(kept back)};
+\node[act, below=6mm of clean] (chk) {Acceptance checks\\(Section~\ref{sec:accept})};
+\draw[flow] (s) -- (a1); \draw[flow] (a1) -- (a2); \draw[flow] (a2) -- (a3); \draw[flow] (a3) -- (a4);
+\draw[oflow] (a4) -- (clean); \draw[oflow] (clean) -- (a5); \draw[oflow] (a5) -- (raw); \draw[flow] (raw) -- (e);
+\draw[oflow] (a5) -- (log); \draw[oflow] (clean) -- (chk);
+\end{tikzpicture}
+\caption{How the raw file is produced (UML activity diagram; boxes with underlined names are data objects, dashed arrows are object flows). Shaded objects stay with Task 1 until exploratory analysis is done.}\label{fig:pipeline}
+\end{figure}
+
+\subsection{Hidden scenarios}
+Fraud is split into the victim side (\ty{TRANSFER}: F1 \V{mixFOne}, F2 \V{mixFTwo}, F3 \V{mixFThree}) and the cash-out side (\ty{CASH\_OUT}: F4 two thirds, F5 one third). Grounds: about 45\% of UK fraud losses are scams that make the victim send the money, and per UK Finance two thirds of mule accounts are existing customers' accounts. Legitimate rows get the same group weights for all five transaction types, so the group never becomes a stand-in for the type.
+
+\begin{table}[H]
+\centering\small
+\caption{Hidden scenarios. Fraud rows by scenario; legitimate groups by share of legitimate rows}
+\begin{tabular}{@{}l l r@{}}
+\toprule
+Code & Scenario & Rows \\
+\midrule
+F1 & Scam that makes the victim send the money, on the victim's own phone & \V{rowsF1} \\
+F2 & Account takeover from an unknown device & \V{rowsF2} \\
+F3 & Account takeover through remote-control malware on the victim's own phone & \V{rowsF3} \\
+F4 & Established account rented out as a money mule to cash out & \V{rowsF4} \\
+F5 & Newly opened account sold or rented out & \V{rowsF5} \\
+\midrule
+& \textbf{Total fraud} & \textbf{\V{fraudRows}} \\
+\midrule
+Code & Legitimate group & Share \\
+\midrule
+L0 & Ordinary customer & \V{shareL0} \\
+L1 & New customer (account under 30 days) & \V{shareL1} \\
+L2 & Just changed phone & \V{shareL2} \\
+L3 & Abroad & \V{shareL3} \\
+L4 & Sends money home or to family in another province & \V{shareL4} \\
+L5 & Uses a VPN & \V{shareL5} \\
+L6 & Odd but legitimate session: borrowed phone, forgotten password, new SIM & \V{shareL6} \\
+L7 & Phone shared within the family & \V{shareL7} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The nine signals}
+\begin{enumerate}[itemsep=0pt]
+\item Account under 30 days old.
+\item Device linked to the account today.
+\item Web session.
+\item Android, for app sessions.
+\item Counterparty province differs from the customer's.
+\item A failed login, OTP or payment in the previous 24 hours.
+\item IP in a different country from the billing address.
+\item Device also used by other customers.
+\item First transfer to this payee. For \ty{CASH\_OUT}, first withdrawal at this point; for \ty{PAYMENT}, first purchase from this merchant.
+\end{enumerate}
+The probability of each signal under each scenario, with sources, is in Appendix~\ref{app:params}. Most values are inferences anchored on evidence, because no public source measures these exact quantities for a Vietnamese e-wallet.
+
+\subsection{From signals to columns}
+\textbf{Customers.} There are \V{customers} customers, with a median of \V{rowsPerCustMedian} transactions in the month; 90\% have at most \V{rowsPerCustNinety}, the maximum is \V{rowsPerCustMax}.
+\begin{itemize}
+\item \emph{Established customers:} at the start of the month an account is 30 days plus a log-normal number of days with median \V{ageMedian}, at most 12 years. Activity differs between customers following a log-normal distribution, with the busiest at most \V{activityCap}$\times$ the median.
+\item \emph{Customers whose account is under 30 days old:} \V{newCustomers} customers, \V{openedInWindow} of whom opened it during the month. All their transactions fall within one week, so the account is under 30 days old on every one of their rows. As for established customers, their sessions on the main phone and on other devices are mixed.
+\end{itemize}
+An account opened during the month has no history before it, so it never shows more earlier transactions with a payee than it has made so far.
+
+\textbf{Devices.}\label{sec:devices} Each customer has a main phone with a fixed OS (\V{androidShare} Android), possibly shared with 1--3 family members, plus a device of their own for web sessions. The browser depends on the operating system (no Safari outside Apple systems, Edge only on computers). A session uses the customer's known device, a brand-new device, or a device shared with unrelated accounts (a borrowed phone, a shop or office computer, a phone passed between people), in groups of 2--4 rows per device chosen without looking at the scenario. In total there are \V{devices} devices; \V{devicesShared} are used by two or more customers. The number of days since a device was linked to the account rises steadily over time within each customer--device pair, never exceeds the account's age, and is zero only for a device linked today or an account opened today.
+
+Because shared devices are grouped without looking at the scenario, a device's history adds nothing beyond the signals. A feature ``this device already had a fraud'', computed in time order, raises the fraud rate only \V{devHistLiftT}$\times$ in \ty{TRANSFER} and \V{devHistLiftC}$\times$ in \ty{CASH\_OUT}, catching \V{devHistRecallT} and \V{devHistRecallC} of fraud. Condition (d) in Section~\ref{sec:accept} checks the same for every per-device and per-customer history feature.
+
+\textbf{Provinces.} The 34 provinces in force since the July 2025 merger are used, drawn by population. The six centrally run cities are weighted 1.5$\times$, since online shoppers concentrate there. A province mismatch is \emph{near-neutral} for fraud: \V{provLZero} of ordinary legitimate transactions have one, against \V{provFraudLow}--\V{provFraudHigh} of fraud.
+
+\textbf{Time of day.}\label{sec:time} The event time keeps PaySim's day and draws a new hour of day. Legitimate rows follow the hourly volume of IEEE-CIS card-not-present payments; fraud rows follow the same volume times IEEE-CIS's fraud rate by hour relative to its average (IEEE-CIS has no time zone; its quietest hour is placed at 04:00). Between 00:00 and 05:59 fall \V{evNightShareLegit} of legitimate and \V{evNightShareFraud} of fraud \ty{TRANSFER} and \ty{CASH\_OUT} rows, so the night fraud rate is \V{evNightLift}$\times$ the average instead of PaySim's \V{nightLift}$\times$. The step column keeps PaySim's original hour for traceability.
+
+\textbf{IP.}\label{sec:ip} A domestic IP geolocates to the customer's own province \V{ipSameProvince} of the time; otherwise to a carrier gateway in Hà Nội, TP.~Hồ Chí Minh or Đà Nẵng, as Vietnamese mobile IPs often do. A foreign IP comes from one of two lists: a regional list of countries people travel to or work in (Cambodia included), and a list of common VPN exit points. Which list is used is drawn with one share for every row (\V{ipVpnShare} VPN), without the scenario, so the country of a foreign IP says nothing beyond ``foreign'', matching real data: foreign requests in the BAF data raise risk only about 2$\times$. A customer billed abroad who shows a foreign IP is either back in Vietnam or behind a VPN.
+
+\textbf{Counts attached to signals.} Failed attempts in 24 hours are 1 plus a Poisson number with mean \V{failedPoisson}; earlier transactions with the payee in 90 days follow a geometric distribution. Both have the same distribution for fraud and legitimate rows, so the exact number adds nothing beyond the signal itself.
+
+% =====================================================================
+\section{The raw file: planted data-quality problems}
+
+The data is produced in the order \emph{clean version $\rightarrow$ plant problems $\rightarrow$ raw version} (Figure~\ref{fig:pipeline}). Only the raw version is handed over. The problems copy the usual ways real payment logs go wrong: missing values from a failed or stopped service; rows written twice on a retry; the same value written several ways (case, diacritics, province names from before and after the merger); wrong default values such as 1 January 1970; and mixed time formats and time zones. The raw file has \V{rowsRaw} rows: \V{rowsSource} source rows plus \V{rowsDup} duplicates.
+
+\textbf{The problems carry no label information.} Rows were picked without looking at the label. Checked inside \ty{TRANSFER} and \ty{CASH\_OUT}, among rows where the column has a value, the share of rows hit is nearly the same for fraud and legitimate rows: duplicates \V{qDupFraud} against \V{qDupLegit}; missing IP \V{qIpFraud} against \V{qIpLegit}. The one exception is the few hours when the failed-attempt counter was down: it hit \V{qOutageFraud} of fraud rows but \V{qOutageLegit} of legitimate rows, because the outage falls on the morning of 9 September. That day is one of PaySim's busiest for legitimate transactions while fraud is spread evenly over the days, and fraud leans away from the morning hours. It is an effect of time, not a choice made by label.
+
+\textbf{The answer key is held back} until Task 2 finishes exploratory analysis, so that the analysis finds the problems on its own: the clean version, the log of every planted problem, the cleaning guide and the step of the program that plants the problems. All of it is added to the repository once the analysis is done. The answer key then scores the cleaning: the cleaned file is compared with the clean version.
+
+% =====================================================================
+\section{Acceptance checks}\label{sec:accept}
+
+\subsection{Ceiling: no field gives the label away}
+Rule: lift at most \V{limLift}, precision below \V{limPrecision}, and AUC of a single field on its own at most \V{limAuc}. \emph{Lift} is the fraud rate among rows with the signal divided by the overall fraud rate. \emph{Precision} is the share of truly fraudulent rows if every row with the signal were blocked. The signals are measured on the columns as an analyst would recompute them from the clean version (Table~\ref{tab:signals}, Figure~\ref{fig:lift}). \textbf{Result: \V{ceilingPass}.}
+
+\begin{table}[H]
+\centering\small
+\caption{Each generated signal on its own (night: event time between 00:00 and 05:59)}\label{tab:signals}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l rr rr rr@{}}
+\toprule
+& \multicolumn{2}{c}{Lift} & \multicolumn{2}{c}{Precision} & \multicolumn{2}{c}{AUC} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Signal & \ty{TRANSFER} & \ty{CASH\_OUT} & \ty{TRANSFER} & \ty{CASH\_OUT} & \ty{TRANSFER} & \ty{CASH\_OUT} \\
+\midrule
+\inputrows generated/signals_en.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[t1bars, height=7.8cm, bar width=4pt, xmin=0, xmax=5.6, symbolic y coords/.expanded=\liftlabels,
+  xlabel={Lift (fraud rate with the signal / overall fraud rate)}]
+\addplot[fill=seriesC, draw=none] coordinates {\liftC};
+\addplot[fill=seriesT, draw=none] coordinates {\liftT};
+\legend{\ty{CASH\_OUT}, \ty{TRANSFER}}
+\draw[ink, dashed, line width=0.6pt] (axis cs:5,{[normalized]-0.5}) -- (axis cs:5,{[normalized]10.5});
+\node[font=\scriptsize\sffamily, text=ink, anchor=east] at (axis cs:5,{[normalized]10.2}) {limit \V{limLift}};
+\end{axis}
+\end{tikzpicture}
+\caption{Lift of each signal on its own; the dashed line is the limit of \V{limLift}. Numbers are also in Table~\ref{tab:signals}.}\label{fig:lift}
+\end{figure}
+
+The base fraud rate is \V{baseT} in \ty{TRANSFER} and \V{baseC} in \ty{CASH\_OUT}, so the same lift gives a lower precision in \ty{CASH\_OUT}. The categorical columns also pass: no value with at least 1,000 rows has a lift above \V{limLift} (the highest is \V{maxCategoryLift}, one IP country in \ty{CASH\_OUT}), and no whole column has an AUC above \V{maxCategoryAuc}. The highest AUC of a numeric column is \V{maxNumericAuc}, for the count of earlier transactions with the payee in \ty{TRANSFER}. Keeping only each customer's first fraud row leaves the lifts nearly unchanged (at most \V{maxFirstLift}), so the signals are not inflated by one customer having several fraud rows, a flaw seen in IEEE-CIS.
+
+\textbf{Signal combinations fall within the range of real data}, the strongest \ty{CASH\_OUT} triple at its upper edge while flagging only \V{best3RecallC} of fraud (Table~\ref{tab:combo}). The night hour, measured here alongside the generated signals, raises the fraud rate \V{evNightLift}$\times$ on its own, as in IEEE-CIS.
+
+\begin{table}[H]
+\centering\small
+\caption{Best combinations of signals (all signals in the combination present)}\label{tab:combo}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X l@{}}
+\toprule
+& \ty{TRANSFER} & \ty{CASH\_OUT} & Real data (BAF, IEEE-CIS) \\
+\midrule
+Best pair & \V{best2NameT}: lift \V{best2LiftT}, precision \V{best2PrecT} & \V{best2NameC}: lift \V{best2LiftC}, precision \V{best2PrecC} & lift 6--11 \\
+Best triple & \V{best3NameT}: lift \V{best3LiftT}, precision \V{best3PrecT}, catches \V{best3RecallT} of fraud & \V{best3NameC}: lift \V{best3LiftC}, precision \V{best3PrecC} & lift 11--15 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Floor: the planted information must be real and learnable}
+\textbf{The measuring stick} is two standard models, fixed in advance and not tuned: logistic regression with standardised inputs, and LightGBM with conservative settings (300 trees, learning rate 0.05, at least 200 rows per leaf). With fraud at about 0.1\% of rows, LightGBM's defaults (100 trees, learning rate 0.1, 20 rows per leaf) let it memorise noise: trained as below with the amount and context columns, the defaults reach AUC \V{lgbDefaultAucC} on \ty{CASH\_OUT} against \V{lgbConservAucC} with the conservative settings. This is how a weak score from the stick can be told apart from weak data. Both are trained on the first 70\% of \ty{TRANSFER} and \ty{CASH\_OUT} rows in time, together, and scored on the last 30\%. They see only the transaction type and the generated columns: not the amount, not the hour of day, and not PaySim's leaky columns. The number of customers on a device is counted in time order, as a live system would see it.
+
+In the scored part the fraud rate is higher than overall (\V{testBaseT} in \ty{TRANSFER}, \V{testBaseC} in \ty{CASH\_OUT}), because legitimate volume thins out late in the month while fraud stays even. AUC-PR is therefore compared with the base rate of the scored part itself.
+
+\textbf{The theoretical ceiling} is computed with exactly the formula used to generate the data: the probability of fraud given the nine hidden signals. A signal that leaves no trace in a row's columns is left out of that row: the phone's OS on web sessions, and the province comparison for customers billed abroad. It is the best possible score from the nine signals; the hour of day is the only part of the data that reads the scenario outside them, and the stick does not see it. One column departs slightly from its signal: an account opened during the month has no earlier payee, so \V{forcedNewPayeeT} of \ty{TRANSFER} and \V{forcedNewPayeeC} of \ty{CASH\_OUT} rows show a first-time payee while the signal is off; the ceiling uses the signal. It is scored on the same test rows as the stick. \textbf{Result: \V{floorPass}} (Table~\ref{tab:floor}, Figure~\ref{fig:auc}).
+
+\begin{table}[H]
+\centering\small
+\caption{Floor conditions}\label{tab:floor}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{3.3cm} l@{}}
+\toprule
+Condition & \ty{TRANSFER} & \ty{CASH\_OUT} & Result \\
+\midrule
+(a) The stick clearly beats guessing: AUC-PR at least \V{limAucprRatio}$\times$ the base rate, AUC at least \V{limAucFloor} & AUC-PR \V{lgbPrRatioT}$\times$; AUC \V{lgbAucT} & AUC-PR \V{lgbPrRatioC}$\times$; AUC \V{lgbAucC} & pass \\
+(b) Theoretical ceiling within the real-data range: AUC \V{limBandAucLow}--\V{limBandAucHigh}, \V{limBandTprLow}--\V{limBandTprHigh} caught at 5\% false alarms & AUC \V{ceilAucT}; \V{ceilTprT} caught & AUC \V{ceilAucC}; \V{ceilTprC} caught & pass \\
+(c) LightGBM within \V{limGap} AUC of the theoretical ceiling & \V{gapT} below & \V{gapC} below & pass \\
+(d) LightGBM with per-device and per-customer history does not get past the theoretical ceiling & AUC \V{histAucT}; AUC-PR \V{histPrT} against \V{ceilPrT} & AUC \V{histAucC}; AUC-PR \V{histPrC} against \V{ceilPrC} & pass \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[t1bars, height=4.6cm, bar width=6pt, xmin=0.5, xmax=0.9, symbolic y coords/.expanded=\auclabels,
+  xlabel={AUC on the last 30\% of the month}, enlarge y limits=0.25,
+  nodes near coords={\pgfmathprintnumber[precision=3]{\pgfplotspointmeta}}]
+\addplot[fill=seriesC, draw=none] coordinates {\aucC};
+\addplot[fill=seriesT, draw=none] coordinates {\aucT};
+\addlegendimage{legend image code/.code={\draw[seriesThird!70!black, dashed, line width=0.8pt] (0cm,0.02cm) -- (0.4cm,0.02cm);}}
+\legend{\ty{CASH\_OUT}, \ty{TRANSFER}, {IEEE-CIS real data, same stick (\V{ieeeCtxAuc})}}
+\draw[seriesThird!70!black, dashed, line width=0.8pt] (axis cs:\aucIeee,{[normalized]-0.6}) -- (axis cs:\aucIeee,{[normalized]2.6});
+\end{axis}
+\end{tikzpicture}
+\caption{The measuring stick against the theoretical ceiling. LightGBM nearly reaches the ceiling and reads a little above its level on real data (dashed line).}\label{fig:auc}
+\end{figure}
+
+Condition (c) shows the stick has learnt nearly all the information present. Condition (d) adds to the stick the history a downstream model could build from earlier rows of the same device and the same customer: how many there were, what share were \ty{TRANSFER} or \ty{CASH\_OUT}, to a new payee or on a new device, and the time since the customer's previous row. The score does not rise, so which rows share a device or a customer carries nothing beyond the signals. Logistic regression reaches only AUC \V{lrAucRange}, about 0.1 below LightGBM, because the information lies in combinations of signals, which a linear model cannot see. This matches the design.
+
+\textbf{The stick was first tried on real data.} The same two models, same settings and same 70/30 time split were run on IEEE-CIS (\V{ieeeRows} real transactions, \V{ieeeRate} fraud), on its context columns without the amount, as on this data. At 5\% false alarms the stick catches the same share of fraud on real data and on this data; AUC is slightly higher here (Table~\ref{tab:ieee}). Adding the amount on both sides keeps the comparison: AUC \V{ieeeAmtCtxAuc} on IEEE-CIS, \V{AmtCtxAucT} and \V{AmtCtxAucC} here (in \ty{CASH\_OUT} mostly from PaySim's 10-million cap).
+
+\begin{table}[H]
+\centering\small
+\caption{The measuring stick (LightGBM) on real data and on this data}\label{tab:ieee}
+\begin{tabularx}{\linewidth}{@{}X l l l@{}}
+\toprule
+& AUC & Caught at 5\% false alarms & AUC-PR / base rate \\
+\midrule
+IEEE-CIS, context columns only & \V{ieeeCtxAuc} & \V{ieeeCtxTpr} & \V{ieeeCtxPrRatio}$\times$ \\
+IEEE-CIS, amount + context columns & \V{ieeeAmtCtxAuc} & \V{ieeeAmtCtxTpr} & \V{ieeeAmtCtxPrRatio}$\times$ \\
+IEEE-CIS, all columns & \V{ieeeAllAuc} & \V{ieeeAllTpr} & \V{ieeeAllPrRatio}$\times$ \\
+This data, context columns only (\ty{TRANSFER} / \ty{CASH\_OUT}) & \V{lgbAucT} / \V{lgbAucC} & \V{lgbTprT} / \V{lgbTprC} & \V{lgbPrRatioT}$\times$ / \V{lgbPrRatioC}$\times$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Adding the amount, the hour and PaySim's columns}
+The comparisons in Table~\ref{tab:amount} are for reference only and are not used for acceptance. They show which columns a fraud model may use. The amount alone already carries a strong signal in \ty{CASH\_OUT}, mostly from the simulator's 10-million cap. The context columns add a lot: \ty{CASH\_OUT} AUC rises from \V{AmtAucC} to \V{AmtCtxAucC}, and the hour of the event time adds a little more, as it does in real data. The balance columns overwhelm everything. In \ty{TRANSFER}, even the balances before the transaction alone lift AUC to \V{PreBalAucT}, because PaySim's fraud always empties the account. The hour kept in the step column also inflates the result (\ty{TRANSFER} AUC \V{NoBalAucT} with amount alone against \V{AmtAucT}). A model that uses these columns only relearns PaySim's leaks.
+
+\begin{table}[H]
+\centering\small
+\caption{LightGBM, same settings, with more columns (AUC; share caught at 5\% false alarms)}\label{tab:amount}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Columns & \ty{TRANSFER} & \ty{CASH\_OUT} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Usable columns}} \\
+Amount only & \V{AmtAucT}; \V{AmtTprT} & \V{AmtAucC}; \V{AmtTprC} \\
+Amount + context columns & \V{AmtCtxAucT}; \V{AmtCtxTprT} & \V{AmtCtxAucC}; \V{AmtCtxTprC} \\
+Amount + context columns + hour of the event time & \V{AmtCtxHourAucT}; \V{AmtCtxHourTprT} & \V{AmtCtxHourAucC}; \V{AmtCtxHourTprC} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Columns that carry PaySim's leaks}} \\
+Amount + hour of the step (no balances) &\V{NoBalAucT}; \V{NoBalTprT} & \V{NoBalAucC}; \V{NoBalTprC} \\
+Amount + balances before the transaction & \V{PreBalAucT}; \V{PreBalTprT} & \V{PreBalAucC}; \V{PreBalTprC} \\
+Amount + all four balances + hour of the step & \V{paysimAucT}; \V{paysimTprT} & \V{paysimAucC}; \V{paysimTprC} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sensitivity: the first-time-payee assumption}
+The share of ordinary customers paying a first-time payee is the most important parameter with no public measurement. The team set it at \V{newPayeeLZero} and reran everything at \V{sensNewPayee} (Table~\ref{tab:sens}). The fields still do not give the label away. But condition (b) no longer passes: the catch rate falls to \V{sensCeilTprT} in \ty{TRANSFER} and \V{sensCeilTprC} in \ty{CASH\_OUT}, below the 35\% bar, though AUC stays above IEEE-CIS. Task 3's and Task 4's results on \ty{TRANSFER} are therefore sensitive to this assumption, which should be stated when they are presented.
+
+\begin{table}[H]
+\centering\small
+\caption{Rerun with a higher first-time-payee rate among ordinary customers}\label{tab:sens}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+& \V{newPayeeLZero} (delivered) & \V{sensNewPayee} \\
+\midrule
+Lift of the first-time-payee signal in \ty{TRANSFER} & \V{liftNewPayeeT} & \V{sensLiftNewPayeeT} \\
+\ty{TRANSFER} theoretical ceiling: AUC; caught at 5\% false alarms & \V{ceilAucT}; \V{ceilTprT} & \V{sensCeilAucT}; \V{sensCeilTprT} \\
+\ty{CASH\_OUT} theoretical ceiling: AUC; caught at 5\% false alarms & \V{ceilAucC}; \V{ceilTprC} & \V{sensCeilAucC}; \V{sensCeilTprC} \\
+LightGBM, context only: AUC \ty{TRANSFER} / \ty{CASH\_OUT} & \V{lgbAucT} / \V{lgbAucC} & \V{sensLgbAucT} / \V{sensLgbAucC} \\
+Ceiling conditions & \V{ceilingPass} & \V{sensCeilingPass} \\
+Floor condition (b) & pass & \V{sensFloorBPass} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{One calibrated parameter}\label{sec:calib}
+One value in the probability table was set by calibration rather than by evidence alone: the rate at which rented established mule accounts (F4) withdraw at an unfamiliar point, set to \V{newPayeeFFour} so that the \ty{CASH\_OUT} theoretical ceiling reaches the 35\% catch bar of condition (b). Grounds for a high value: mules are usually told to withdraw at many different points to avoid attention. With this value the signal's lift in \ty{CASH\_OUT} is \V{newPayeeLiftCash}, still far from the limit of \V{limLift}. Because condition (b) was met partly through this calibration, it is weaker evidence than conditions (a) and (c).
+
+% =====================================================================
+\section{Hand-off}\label{sec:handoff}
+
+\textbf{To Task 2 (exploratory analysis):}
+\begin{itemize}
+\item The full raw file, \V{rowsRaw} rows $\times$ \V{nCols} columns.
+\item A small sample for a quick look: every transaction of 2\% of customers, \V{rowsSample} rows, so each customer's history is kept whole.
+\item The data dictionary, which documents PaySim's three leaks.
+\end{itemize}
+The raw file is too large for GitHub; the team downloads it from the shared folder named in the README. The program regenerates it exactly from the Kaggle file.
+
+\textbf{Recommendations to Task 3 (features and models):}
+\begin{itemize}
+\item \textbf{Not features:} the four balance columns (PaySim's authors' rule; Table~\ref{tab:amount}), the step column (simulator hour and late-month pattern), the flag column \col{isFlaggedFraud} (an output of PaySim's own rule), the raw account ids, and the calendar day of the event time (it keeps PaySim's late-month pattern: legitimate volume thins while fraud stays even). The cleaned version will drop or set them aside. Everything else may be used, including the hour of the event time and the time between a customer's transactions.
+\item The amount may be used, but not the fact that it equals exactly 10 million: all \V{capCashout} such \ty{CASH\_OUT} rows are fraud only because PaySim splits fraud into pieces of at most 10 million (Table~\ref{tab:leaks}). Results with the amount should also be reported with those rows left out.
+\item History features per device or per customer must use only earlier rows, and fraud history only fraud confirmed before the transaction being scored.
+\item The features the brief suggests can all be built from the existing columns: address-mismatch flag, new-device flag, customers per device, transaction velocity per customer, and time since the last purchase.
+\item LightGBM should use conservative settings like the measuring stick, or be tuned on a validation set, not left at its defaults.
+\end{itemize}
+
+% =====================================================================
+\section{Limitations and future work}
+\begin{itemize}
+\item A receiver-side signal: an account that receives money from many strangers and cashes out at once.
+\item Linking PaySim's receiver ids to payee history, so that ``first-time payee'' can be recomputed from the data.
+\item Simulating an attacker's chain of consecutive transactions after an account takeover, and one attacker phone reused across many victims.
+\item Consistency over time within a customer: failed attempts in the previous 24 hours and a stay abroad are drawn row by row, so two close transactions of one customer may disagree.
+\item A Vietnamese hourly profile (evening shopping peak) in place of the IEEE-CIS profile.
+\item Web sessions for transfers and withdrawals: the platform is assumed to offer its wallet on the web, while large Vietnamese wallets mostly allow these only in the app.
+\item Converting amounts to VND and simulating the biometric-check thresholds (10 million per transaction, 20 million per day).
+\item Measuring the first-time-payee rate and the other inferred parameters in practice.
+\end{itemize}
+
+% =====================================================================
+\appendix
+\section{Parameter table}\label{app:params}
+P(signal\,|\,scenario). The last column names the source behind each cell that has one, with the scenarios it supports; the codes are listed in Appendix~\ref{app:sources}. Cells with no source are the team's inference, anchored on the evidence in the same row. \calib~Calibrated value (Section~\ref{sec:calib}).
+
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Probability of each signal under each hidden scenario}
+\begin{tabular}{@{}l *{13}{c} >{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Signal & F1 & F2 & F3 & F4 & F5 & L0 & L1 & L2 & L3 & L4 & L5 & L6 & L7 & Sources (scenarios) \\
+\midrule
+\inputrows generated/params_en.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Sources}\label{app:sources}
+{\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Code & Source \\
+\midrule
+PAYSIM & PaySim, Kaggle, the copy named in the project brief: \url{https://www.kaggle.com/datasets/rupakroy/online-payments-fraud-detection-dataset}; original upload: \url{https://www.kaggle.com/datasets/ealaxi/paysim1}; Lopez-Rojas, Elmir, Axelsson (2016), \emph{PaySim: A financial mobile money simulator for fraud detection}, EMSS. The dataset page states that the balance columns must not be used for fraud detection \\
+IEEE & IEEE-CIS Fraud Detection (Vesta), measured directly by the team on the full data, including the hourly volume and fraud-rate profile used for the event time: \url{https://huggingface.co/datasets/aliceczr/ieee-fraud-detection} \\
+BAF & Bank Account Fraud, Feedzai, NeurIPS 2022: \url{https://www.kaggle.com/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022}; Jesus et al., \emph{Turning the Tables}: \url{https://arxiv.org/abs/2211.13358} \\
+GOOGLE & Doerfler et al. (2019), real account-takeover data: \url{https://research.google/pubs/evaluating-login-challenges-as-a-defense-against-account-takeover/} \\
+BIOC & BioCatch, mule-account behaviour: \url{https://www.biocatch.com/resources/analyst-report/emerging-case-for-proactive-mule-detection} \\
+MULE & UK Finance via Which?: \url{https://www.which.co.uk/news/article/the-current-account-fraud-that-can-send-victims-to-prison-are-you-at-risk-auLso8i2fLPs} \\
+PSR & Payment Systems Regulator on Confirmation of Payee: \url{https://www.psr.org.uk/media/ehfnk4qh/cp21-6-confirmation-of-payee-call-for-views.pdf} \\
+OUTSEER & Outseer: 75\% of online-banking fraud value goes through trusted accounts and devices: \url{https://www.financialcontent.com/article/bizwire-2022-9-21-outseer-releases-latest-fraud-and-payments-report-showing-authorized-push-payment-app-fraud-is-rife} \\
+GSO & Vietnam Internal Migration Survey 2015: \url{https://vietnam.un.org/en/download/1862/13593} \\
+SC & StatCounter, mobile OS share in Vietnam: \url{https://gs.statcounter.com/os-market-share/mobile/viet-nam} \\
+Provinces & Resolution 202/2025/QH15 on the reorganisation of provinces (34 provinces from 1 July 2025). Populations and administrative-centre coordinates are approximate \\
+Method & Esteban, Hyland, Rätsch (2017), train-on-synthetic, test-on-real: \url{https://arxiv.org/abs/1706.02633}; Xu et al. (2019), CTGAN, NeurIPS (machine-learning efficacy); Hastie, Tibshirani, Friedman, \emph{The Elements of Statistical Learning}, ch.~2 (Bayes error on simulated data) \\
+\bottomrule
+\end{tabularx}}
+
+\end{document}
