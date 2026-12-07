@@ -7,7 +7,7 @@ real counterpart of the synthetic layer, (2) the same plus the amount, and
 (3) all columns.
 
 Usage (the two CSV files of the Kaggle "ieee-fraud-detection" competition):
-    python -m t1_data.ruler_on_ieee path/to/train_transaction.csv path/to/train_identity.csv
+    python -m gen_code.ruler_on_ieee path/to/train_transaction.csv path/to/train_identity.csv
 """
 
 from __future__ import annotations

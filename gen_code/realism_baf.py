@@ -14,7 +14,7 @@ The night-time lift of IEEE-CIS card-not-present payments, from which the
 generated hour of day is calibrated, is added from the hourly profile in config.
 
 Usage (Base.csv of the Kaggle dataset "sgpjesus/bank-account-fraud-dataset-neurips-2022"):
-    python -m t1_data.realism_baf path/to/Base.csv
+    python -m gen_code.realism_baf path/to/Base.csv
 """
 
 from __future__ import annotations

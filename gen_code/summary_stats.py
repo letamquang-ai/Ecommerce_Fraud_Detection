@@ -1,8 +1,8 @@
-"""Descriptive numbers quoted in the Task 1 report and data dictionary.
+"""Descriptive numbers quoted in the data generation report and data dictionary.
 
 Run from the repository root, after build_raw:
-    python -m t1_data.summary_stats
-Writes reports/t1/summary_stats.json (public numbers) and
+    python -m gen_code.summary_stats
+Writes reports/data_generation/summary_stats.json (public numbers) and
 data/private/planted_issue_counts.json (kept back until EDA is done).
 """
 
