@@ -40,7 +40,7 @@ python -m gen_code.realism_baf path/to/Base.csv                                 
 
 ## Exploratory Data Analysis
 
-Run `jupyter lab` in the `root` directory, open `eda.ipynb` and runs all cells.
+Run `jupyter lab` in the `root` directory, open `eda.ipynb` and run all cells.
 
 **Outputs**
 - 9 plot images in `reports/eda`.
