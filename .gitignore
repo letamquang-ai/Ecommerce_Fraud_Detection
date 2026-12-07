@@ -11,5 +11,9 @@ __pycache__/
 *.toc
 *.synctex.gz
 
-# Task 1 tools kept back until Task 2 finishes exploratory analysis
-t1_private/
+
+# Report sources and the Vietnamese version are kept locally; only the English PDF is shared
+reports/t1/*.tex
+reports/t1/generated/
+reports/t1/*_vi.pdf
+t1_data/report_numbers.py

@@ -24,12 +24,14 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
-from .generate import build_truth, load_paysim
+from .generate import build_truth, load_paysim, open_paysim
+from .inject import inject
 
 
-def md5(path: str) -> str:
+def source_md5() -> str:
+    """Checksum of the PaySim CSV itself, the same for the zip and the unzipped file."""
     h = hashlib.md5()
-    with open(path, "rb") as fh:
+    with open_paysim() as fh:
         for block in iter(lambda: fh.read(1 << 20), b""):
             h.update(block)
     return h.hexdigest()
@@ -40,11 +42,6 @@ def main() -> None:
     ap.add_argument("--out", default="data")
     ap.add_argument("--seed", type=int, default=C.SEED)
     args = ap.parse_args()
-    try:
-        from t1_private.inject import inject
-    except ImportError:
-        raise SystemExit("The problem-planting step is kept back until Task 2's exploratory "
-                         "analysis is done. Download the raw data instead (see README).")
 
     out = Path(args.out)
     (out / "raw").mkdir(parents=True, exist_ok=True)
@@ -72,7 +69,7 @@ def main() -> None:
     import lightgbm, pyarrow, sklearn  # noqa: E401  (versions for the manifest)
     manifest = {
         "source": "Kaggle rupakroy/online-payments-fraud-detection-dataset",
-        "source_zip_md5": md5(C.KAGGLE_ZIP),
+        "source_csv_md5": source_md5(),
         "seed": args.seed,
         "rows_source": int(len(base)),
         "rows_raw": int(len(raw)),

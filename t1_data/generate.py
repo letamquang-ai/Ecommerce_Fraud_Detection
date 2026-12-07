@@ -18,6 +18,7 @@ day (fraud follows a night-leaning profile).
 from __future__ import annotations
 
 import zipfile
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -31,14 +32,29 @@ HOUR = 3_600
 # ---------------------------------------------------------------------------
 # Loading
 # ---------------------------------------------------------------------------
-def load_paysim(zip_path: str = C.KAGGLE_ZIP) -> pd.DataFrame:
+def open_paysim(folder: str = C.PAYSIM_DIR):
+    """Open the PaySim CSV found in the folder: the CSV itself or a zip holding it."""
+    root = Path(folder)
+    csv = root / C.PAYSIM_CSV
+    if csv.exists():
+        return open(csv, "rb")
+    for z in sorted(root.glob("*.zip")):
+        zf = zipfile.ZipFile(z)
+        if C.PAYSIM_CSV in zf.namelist():
+            return zf.open(C.PAYSIM_CSV)
+        zf.close()
+    raise SystemExit(f"PaySim not found: put the Kaggle zip (any name) or {C.PAYSIM_CSV} "
+                     f"in {folder}/ (see README).")
+
+
+def load_paysim(folder: str = C.PAYSIM_DIR) -> pd.DataFrame:
     dtypes = {
         "step": "int16", "type": "category", "amount": "float64",
         "nameOrig": "string", "oldbalanceOrg": "float64", "newbalanceOrig": "float64",
         "nameDest": "string", "oldbalanceDest": "float64", "newbalanceDest": "float64",
         "isFraud": "int8", "isFlaggedFraud": "int8",
     }
-    with zipfile.ZipFile(zip_path) as zf, zf.open(C.KAGGLE_CSV_IN_ZIP) as fh:
+    with open_paysim(folder) as fh:
         df = pd.read_csv(fh, dtype=dtypes)
     return df
 

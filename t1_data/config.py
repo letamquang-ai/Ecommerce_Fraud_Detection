@@ -26,8 +26,10 @@ EVENT_HOUR_FRAUD_RATIO = [2.01, 2.22, 3.03, 2.66, 2.57, 1.52, 1.11, 0.87, 0.65, 
                           0.73, 0.84, 0.90, 1.01, 0.99, 0.98, 0.97, 0.93, 1.06, 0.90,
                           0.89, 1.07, 1.09, 1.48]
 
-KAGGLE_ZIP = "data/external/online-payments-fraud-detection-dataset.zip"
-KAGGLE_CSV_IN_ZIP = "PS_20174392719_1491204439457_log.csv"
+# PaySim from Kaggle, put in data/external/ either by the kaggle command or by a
+# manual download: the zip under any name, or the CSV itself.
+PAYSIM_DIR = "data/external"
+PAYSIM_CSV = "PS_20174392719_1491204439457_log.csv"
 
 # ---------------------------------------------------------------------------
 # Scenario mix. Fraud TRANSFER rows are split into F1/F2/F3, fraud CASH_OUT rows
