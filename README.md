@@ -1,4 +1,4 @@
-# Ecommerce_Fraud_Detection
+# Ecommerce Fraud Detection
 
 ## Data generation
 
