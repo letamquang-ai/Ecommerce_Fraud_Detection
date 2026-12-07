@@ -46,4 +46,4 @@ Run `jupyter lab` in the `root` directory, open `eda.ipynb` and run all cells.
 - 9 plot images in `reports/eda`.
 
 **Documentation**
-- `reports/eda/eda_report.pdf`
+- `reports/eda/eda_report.pdf`.
