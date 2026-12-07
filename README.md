@@ -37,3 +37,13 @@ python -m gen_code.realism_baf path/to/Base.csv                                 
 **Documentation:**
 - `docs/data_dictionary.md`: the data dictionary.
 - `reports/data_generation/data_generation_report.pdf`: the technical report, the check results are the JSON files in the same folder.
+
+## Exploratory Data Analysis
+
+Run `jupyter lab` in the `root` directory, open `eda.ipynb` and runs all cells.
+
+**Outputs**
+- 9 plot images in `reports/eda`.
+
+**Documentation**
+- `reports/eda/eda_report.pdf`
