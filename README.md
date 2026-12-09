@@ -47,3 +47,24 @@ Run `jupyter lab` in the `root` directory, open `eda.ipynb` and run all cells. R
 
 **Documentation**
 - `reports/eda/eda_report.pdf`.
+
+## Data cleaning
+
+The cleaning process needs `data/raw/transactions_raw.parquet` built above.
+
+```bash
+# 1. Clean the raw dataset (about 1 minute)
+python -m clean_code.clean
+
+# 2. Score the result against the clean version in data/private/ (only after a full build)
+python -m clean_code.score
+```
+
+**Outputs:**
+- `data/clean/transactions_cleaned.parquet`: one row per transaction, the columns for modelling, plus flags for values missing because something failed.
+- `data/clean/paysim_source_columns.parquet`: the PaySim columns that are not features (balances, step, account names, `isFlaggedFraud`), by `transaction_id`, for checks only.
+- `data/clean/cleaning_log.parquet`: every changed cell, with the rule and the value before and after.
+
+**Documentation:**
+- `docs/data_dictionary.md`, in section 5.
+- `reports/data_cleaning/data_cleaning_report.pdf`: the rules, the evidence behind each, before/after comparison and the score, the counts are the JSON files in the same folder.
