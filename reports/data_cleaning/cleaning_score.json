@@ -1,0 +1,78 @@
+{
+  "rows": {
+    "clean": 6362620,
+    "truth": 6362620,
+    "same_transaction_ids": true
+  },
+  "by_issue": {
+    "time_format_utc": {
+      "cells": 127139,
+      "restored": 127139,
+      "left_missing": 0,
+      "wrong": 0
+    },
+    "time_epoch_default": {
+      "cells": 1805,
+      "restored": 0,
+      "left_missing": 1805,
+      "wrong": 0
+    },
+    "account_age_epoch_default": {
+      "cells": 12729,
+      "restored": 0,
+      "left_missing": 12729,
+      "wrong": 0
+    },
+    "account_age_negative": {
+      "cells": 3142,
+      "restored": 2414,
+      "left_missing": 728,
+      "wrong": 0
+    },
+    "province_spelling": {
+      "cells": 419452,
+      "restored": 419452,
+      "left_missing": 0,
+      "wrong": 0
+    },
+    "province_old_name": {
+      "cells": 726660,
+      "restored": 726660,
+      "left_missing": 0,
+      "wrong": 0
+    },
+    "missing_value": {
+      "cells": 302535,
+      "restored": 0,
+      "left_missing": 302535,
+      "wrong": 0
+    },
+    "category_variant": {
+      "cells": 401448,
+      "restored": 401448,
+      "left_missing": 0,
+      "wrong": 0
+    },
+    "sentinel_value": {
+      "cells": 5995,
+      "restored": 0,
+      "left_missing": 5995,
+      "wrong": 0
+    },
+    "missing_outage": {
+      "cells": 124485,
+      "restored": 0,
+      "left_missing": 124485,
+      "wrong": 0
+    },
+    "duplicate_row": {
+      "rows": 9476,
+      "removed": 9476
+    }
+  },
+  "cells_wrong_outside_planted_problems": 0,
+  "planted_cells": 2125390,
+  "restored": 1677113,
+  "left_missing": 448277,
+  "wrong": 0
+}
