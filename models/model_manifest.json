@@ -1,0 +1,104 @@
+{
+  "task": "Task 3 \u2014 Feature Engineering & Model Development",
+  "seed": 20261204,
+  "python": "3.12.3",
+  "versions": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0"
+  },
+  "fraud_scope_types": [
+    "TRANSFER",
+    "CASH_OUT"
+  ],
+  "split_fractions": {
+    "train": 0.55,
+    "val": 0.15,
+    "test": 0.3
+  },
+  "selected_features": [
+    "type",
+    "log_amount",
+    "log_amount_x_cash_out",
+    "log_account_age",
+    "log_device_known_days",
+    "device_age_ratio",
+    "log_dest_prior_tx_90d",
+    "failed_attempts_24h",
+    "log_ip_distance",
+    "is_young_account",
+    "is_new_device",
+    "is_new_payee",
+    "has_failed_attempts",
+    "province_mismatch",
+    "ip_foreign",
+    "ip_dist_gt_500km",
+    "is_billing_abroad",
+    "is_web",
+    "is_android_app",
+    "channel",
+    "os",
+    "browser",
+    "event_time_missing",
+    "account_age_missing",
+    "dest_province_missing",
+    "device_missing",
+    "ip_missing",
+    "failed_attempts_missing",
+    "event_hour",
+    "event_hour_sin",
+    "event_hour_cos",
+    "is_night",
+    "device_customers_so_far",
+    "device_is_shared",
+    "risk_signal_count",
+    "young_acct_x_cash_out",
+    "new_device_x_cash_out",
+    "new_payee_x_transfer",
+    "shared_dev_x_cash_out",
+    "ip_foreign_x_cash_out",
+    "new_device_x_new_payee",
+    "new_payee_x_night",
+    "young_acct_x_shared_dev",
+    "new_device_x_failed",
+    "new_device_x_ip_foreign",
+    "prov_mismatch_x_new_payee"
+  ],
+  "recommended_candidate_model": "lightgbm",
+  "artifacts": {
+    "feature_pipeline": "models/feature_pipeline.joblib",
+    "models": {
+      "logreg": {
+        "path": "models/logreg_pipeline.joblib",
+        "size_mb": 0.004,
+        "median_latency_ms": 14.906,
+        "imbalance_mode": "balanced"
+      },
+      "random_forest": {
+        "path": "models/random_forest_pipeline.joblib",
+        "size_mb": 3.298,
+        "median_latency_ms": 37.429,
+        "imbalance_mode": "natural"
+      },
+      "lightgbm": {
+        "path": "models/lightgbm_pipeline.joblib",
+        "size_mb": 0.065,
+        "median_latency_ms": 14.041,
+        "imbalance_mode": "natural"
+      },
+      "xgboost": {
+        "path": "models/xgboost_pipeline.joblib",
+        "size_mb": 0.153,
+        "median_latency_ms": 16.411,
+        "imbalance_mode": "natural"
+      }
+    },
+    "predictions_for_task4": {
+      "val": "data/predictions/val_predictions.parquet",
+      "test": "data/predictions/test_predictions.parquet"
+    }
+  }
+}

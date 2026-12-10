@@ -1,0 +1,65 @@
+{
+  "train": {
+    "rows": 1523724,
+    "share": 0.55,
+    "fraud": 2880,
+    "fraud_rate": 0.00189,
+    "event_time_min": "2026-09-01 00:00:01",
+    "event_time_max": "2026-09-11 17:44:15",
+    "event_time_missing_rows": 459,
+    "by_type": {
+      "TRANSFER": {
+        "rows": 287442,
+        "fraud": 1437,
+        "fraud_rate": 0.004999
+      },
+      "CASH_OUT": {
+        "rows": 1236282,
+        "fraud": 1443,
+        "fraud_rate": 0.001167
+      }
+    }
+  },
+  "val": {
+    "rows": 415562,
+    "share": 0.15,
+    "fraud": 686,
+    "fraud_rate": 0.001651,
+    "event_time_min": "2026-09-11 17:44:15",
+    "event_time_max": "2026-09-14 09:10:45",
+    "event_time_missing_rows": 72,
+    "by_type": {
+      "TRANSFER": {
+        "rows": 79369,
+        "fraud": 332,
+        "fraud_rate": 0.004183
+      },
+      "CASH_OUT": {
+        "rows": 336193,
+        "fraud": 354,
+        "fraud_rate": 0.001053
+      }
+    }
+  },
+  "test": {
+    "rows": 831123,
+    "share": 0.3,
+    "fraud": 4647,
+    "fraud_rate": 0.005591,
+    "event_time_min": "2026-09-14 09:10:45",
+    "event_time_max": "2026-10-01 23:45:47",
+    "event_time_missing_rows": 234,
+    "by_type": {
+      "TRANSFER": {
+        "rows": 166098,
+        "fraud": 2328,
+        "fraud_rate": 0.014016
+      },
+      "CASH_OUT": {
+        "rows": 665025,
+        "fraud": 2319,
+        "fraud_rate": 0.003487
+      }
+    }
+  }
+}

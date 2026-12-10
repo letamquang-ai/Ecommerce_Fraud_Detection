@@ -1,0 +1,18 @@
+# Virtual environments
+.venv/
+venv/
+
+# Large datasets and raw/intermediate artifacts (rebuilt via gen_code / clean_code / model_code)
+data/
+
+# Python caches & notebooks
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+
+# OS / editor noise
+.DS_Store
+*.swp
