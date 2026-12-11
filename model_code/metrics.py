@@ -34,7 +34,7 @@ def tpr_and_precision_at_fpr(
 
 
 def best_f1_summary(y_true: np.ndarray, y_prob: np.ndarray) -> dict[str, float]:
-    """Maximum F1 across PR curve (informational only; T4 owns business threshold)."""
+    """Maximum F1 across PR curve (informational only; business threshold is chosen downstream)."""
     prec, rec, thr = precision_recall_curve(y_true, y_prob)
     denom = prec[:-1] + rec[:-1]
     f1 = np.divide(

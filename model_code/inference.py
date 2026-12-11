@@ -1,4 +1,4 @@
-"""Real-time single-transaction inference interface for Task 5 API deployment.
+"""Real-time single-transaction inference interface for API deployment.
 
 Usage:
     from model_code.inference import FraudModelScorer
@@ -131,7 +131,7 @@ class FraudModelScorer:
         precomputed_history : dict | None
             Optional externally computed historical features (from Redis/Feast).
         thresholds : dict | None
-            Optional Task 4 decision thresholds, e.g. `{"review": 0.05, "block": 0.25}`.
+            Optional operating decision thresholds, e.g. `{"review": 0.05, "block": 0.25}`.
         """
         t0 = time.perf_counter()
         df_one, tx_type = self._prepare_frame(

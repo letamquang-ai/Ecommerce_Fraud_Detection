@@ -121,14 +121,14 @@
         "class_weight": "balanced",
         "max_iter": 1000
       },
-      "train_val_fit_seconds": 17.16,
+      "train_val_fit_seconds": 18.18,
       "artifact_path": "models/logreg_pipeline.joblib",
       "artifact_size_mb": 0.004,
       "single_tx_latency_ms": {
         "n_calls": 100,
-        "median_ms": 14.906,
-        "p95_ms": 15.326,
-        "mean_ms": 14.84
+        "median_ms": 15.285,
+        "p95_ms": 15.764,
+        "mean_ms": 15.28
       },
       "val_metrics": {
         "COMBINED": {
@@ -309,14 +309,14 @@
         "max_samples": 0.5,
         "class_weight": null
       },
-      "train_val_fit_seconds": 107.6,
+      "train_val_fit_seconds": 110.24,
       "artifact_path": "models/random_forest_pipeline.joblib",
       "artifact_size_mb": 3.298,
       "single_tx_latency_ms": {
         "n_calls": 100,
-        "median_ms": 37.429,
-        "p95_ms": 39.028,
-        "mean_ms": 35.478
+        "median_ms": 38.31,
+        "p95_ms": 40.933,
+        "mean_ms": 36.464
       },
       "val_metrics": {
         "COMBINED": {
@@ -500,14 +500,14 @@
         "scale_pos_weight": 1.0,
         "n_estimators": 83
       },
-      "train_val_fit_seconds": 6.5,
+      "train_val_fit_seconds": 6.63,
       "artifact_path": "models/lightgbm_pipeline.joblib",
       "artifact_size_mb": 0.065,
       "single_tx_latency_ms": {
         "n_calls": 100,
-        "median_ms": 14.041,
-        "p95_ms": 14.442,
-        "mean_ms": 14.004
+        "median_ms": 14.309,
+        "p95_ms": 14.795,
+        "mean_ms": 14.329
       },
       "val_metrics": {
         "COMBINED": {
@@ -690,14 +690,14 @@
         "scale_pos_weight": 1.0,
         "n_estimators": 205
       },
-      "train_val_fit_seconds": 15.46,
+      "train_val_fit_seconds": 18.03,
       "artifact_path": "models/xgboost_pipeline.joblib",
       "artifact_size_mb": 0.153,
       "single_tx_latency_ms": {
         "n_calls": 100,
-        "median_ms": 16.411,
-        "p95_ms": 27.109,
-        "mean_ms": 19.305
+        "median_ms": 19.715,
+        "p95_ms": 29.239,
+        "mean_ms": 21.101
       },
       "val_metrics": {
         "COMBINED": {

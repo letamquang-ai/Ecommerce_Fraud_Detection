@@ -1,4 +1,4 @@
-"""Task 3: Feature Engineering & Model Development package.
+"""Feature engineering and model development package for payment fraud detection.
 
 Modules:
     config     Constants, forbidden-column guards, split ratios, paths.

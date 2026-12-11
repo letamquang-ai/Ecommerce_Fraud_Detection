@@ -2,7 +2,7 @@
 
 Works identically on:
 - Full multi-million-row batch DataFrames during training & evaluation.
-- A single 1-row DataFrame (or dict) for real-time API inference (Task 5).
+- A single 1-row DataFrame (or dict) for real-time API inference.
 
 Key guarantees:
 1. Strict leakage guard: forbids PaySim balance columns, `step`, `isFlaggedFraud`,
@@ -164,7 +164,7 @@ class FraudFeatureTransformer(BaseEstimator, TransformerMixin):
         engineered features in `ALL_ENGINEERED_FEATURES`.
     include_amount : bool, default=True
         If False, drops `log_amount`, `log_amount_x_cash_out`, and `cust_amount_log_ratio`
-        (used for context-only sensitivity benchmarking against Task 1's ceiling).
+        (used for context-only sensitivity benchmarking against the theoretical ceiling).
     normalize_inputs : bool, default=False
         If True, canonicalizes spelling/case variants for categories and provinces
         (useful when serving raw API inputs; already clean for training parquet).
@@ -233,7 +233,7 @@ class FraudFeatureTransformer(BaseEstimator, TransformerMixin):
             return pd.Series([np.nan] * n, index=idx)
 
         # --- Canonicalize categoricals if requested (e.g. raw API calls) ---
-        tx_type = col_or_na("type").astype("string").str.upper().str.strip().fillna("missing")
+        tx_type = col_or_na("type").astype("string").str.upper().str.strip().fillna("unknown")
         is_cash_out = (tx_type == "CASH_OUT").to_numpy(dtype=np.float32)
         is_transfer = (tx_type == "TRANSFER").to_numpy(dtype=np.float32)
 
@@ -431,9 +431,9 @@ class FraudFeatureTransformer(BaseEstimator, TransformerMixin):
             "is_web": is_web,
             "is_android_app": is_android_app,
             # core_context_categorical
-            "channel": channel.fillna("missing").astype(str),
-            "os": os_col.fillna("missing").astype(str),
-            "browser": browser_clean.fillna("missing").astype(str),
+            "channel": channel.fillna("unknown").astype(str),
+            "os": os_col.fillna("unknown").astype(str),
+            "browser": browser_clean.fillna("unknown").astype(str),
             # missing_flags
             "event_time_missing": event_time_missing,
             "account_age_missing": account_age_missing,
@@ -475,10 +475,10 @@ class FraudFeatureTransformer(BaseEstimator, TransformerMixin):
             "new_device_x_ip_foreign": (nd0 * ipf0).astype(np.float32),
             "prov_mismatch_x_new_payee": (pm0 * np0).astype(np.float32),
             # high_card_geo
-            "billing_country": bc.fillna("missing").astype(str),
-            "ip_country": ipc.fillna("missing").astype(str),
-            "billing_province": bp.astype("string").fillna("missing").astype(str),
-            "dest_province": dp.astype("string").fillna("missing").astype(str),
+            "billing_country": bc.fillna("unknown").astype(str),
+            "ip_country": ipc.fillna("unknown").astype(str),
+            "billing_province": bp.astype("string").fillna("unknown").astype(str),
+            "dest_province": dp.astype("string").fillna("unknown").astype(str),
         }
 
         return pd.DataFrame({f: all_cols[f] for f in feats_wanted}, index=idx)
@@ -520,19 +520,21 @@ def build_preprocessor(
         transformers.append(("num", num_pipe, num_cols))
 
     if cat_cols:
+        # Use 'unknown' (never 'missing') so OHE outputs like `dest_province_unknown`
+        # never collide with boolean missingness flags such as `dest_province_missing`.
         if mode == "linear":
             cat_pipe = Pipeline([
-                ("imputer", SimpleImputer(strategy="constant", fill_value="missing")),
+                ("imputer", SimpleImputer(strategy="constant", fill_value="unknown")),
                 ("ohe", OneHotEncoder(handle_unknown="ignore", min_frequency=100, sparse_output=False)),
             ])
         elif mode == "rf":
             cat_pipe = Pipeline([
-                ("imputer", SimpleImputer(strategy="constant", fill_value="missing")),
+                ("imputer", SimpleImputer(strategy="constant", fill_value="unknown")),
                 ("ohe", OneHotEncoder(handle_unknown="ignore", min_frequency=100, sparse_output=False)),
             ])
         elif mode == "gbdt":
             cat_pipe = Pipeline([
-                ("imputer", SimpleImputer(strategy="constant", fill_value="missing")),
+                ("imputer", SimpleImputer(strategy="constant", fill_value="unknown")),
                 (
                     "ohe",
                     OneHotEncoder(
@@ -561,7 +563,7 @@ def build_feature_pipeline(
     include_amount: bool = True,
     normalize_inputs: bool = True,
 ) -> Pipeline:
-    """Build a standalone reusable scikit-learn feature pipeline (for T4 & T5)."""
+    """Build a standalone reusable scikit-learn feature pipeline for downstream evaluation and API serving."""
     return Pipeline([
         (
             "engineer",

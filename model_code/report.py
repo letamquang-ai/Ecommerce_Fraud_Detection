@@ -1,4 +1,4 @@
-"""Generate publication-quality visualizations and the Task 3 Model Comparison Summary.
+"""Generate publication-quality visualizations and the Model Comparison Summary.
 
 Run from repository root (after `python -m model_code.select` and `python -m model_code.train`):
     python -m model_code.report
@@ -193,7 +193,7 @@ def _plot_tuning_and_imbalance(tuning: dict, out_dir: Path) -> None:
     axes[1].set_xticklabels(labels)
     axes[1].legend(loc="upper right", fontsize=8.5)
 
-    fig.suptitle("Hyperparameter Tuning & Class-Weight Trade-Off (Coordination with Task 4)", fontsize=13, fontweight="bold")
+    fig.suptitle("Hyperparameter Tuning & Class-Weight Trade-Off (Ranking vs. Calibration)", fontsize=13, fontweight="bold")
     plt.tight_layout()
     plt.savefig(out_dir / "tuning_and_imbalance.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
@@ -298,7 +298,7 @@ def _plot_model_overview(comp: dict, out_dir: Path) -> None:
     lines2, lbls2 = ax2_r.get_legend_handles_labels()
     ax2.legend(lines1 + lines2, lbls1 + lbls2, loc="upper right", fontsize=8.5)
 
-    fig.suptitle("Task 3 Candidate Models — Predictive Quality & Production Footprint", fontsize=13, fontweight="bold")
+    fig.suptitle("Candidate Fraud Models — Predictive Quality & Production Footprint", fontsize=13, fontweight="bold")
     plt.tight_layout()
     plt.savefig(out_dir / "model_comparison_overview.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
@@ -324,14 +324,14 @@ def _plot_sensitivity(comp: dict, sens: dict, out_dir: Path) -> None:
                              xytext=(0, 3), textcoords="offset points", ha="center", fontsize=8)
     axes[0].set_title("PaySim 10M-Cap Sensitivity (CASH_OUT Test PR-AUC)")
     axes[0].set_ylabel("Test PR-AUC")
-    axes[0].set_ylim(0, max(co_full) * 1.15)
+    axes[0].set_ylim(0, max(co_full) * 1.28)
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(labels)
     axes[0].legend(loc="upper left")
 
-    # Right: Context-Only (No Amount) ROC-AUC vs Task 1 Theoretical Bayes Ceiling
+    # Right: Context-Only (No Amount) ROC-AUC vs Theoretical Bayes Ceiling
     ctx_keys = ["logreg", "lightgbm", "xgboost"]
-    ctx_labels = ["Logistic Reg\n(Context+Hour)", "LightGBM\n(Context+Hour)", "XGBoost\n(Context+Hour)", "Task 1 Bayes\nCeiling (9 sigs)"]
+    ctx_labels = ["Logistic Reg\n(Context+Hour)", "LightGBM\n(Context+Hour)", "XGBoost\n(Context+Hour)", "Theoretical Bayes\nCeiling (9 sigs)"]
     t_aucs = [sens["context_only_without_amount"][k]["TRANSFER"]["roc_auc"] for k in ctx_keys] + [0.8117]
     co_aucs = [sens["context_only_without_amount"][k]["CASH_OUT"]["roc_auc"] for k in ctx_keys] + [0.8222]
     xc = np.arange(len(ctx_labels))
@@ -342,7 +342,7 @@ def _plot_sensitivity(comp: dict, sens: dict, out_dir: Path) -> None:
             h = bar.get_height()
             axes[1].annotate(f"{h:.3f}", (bar.get_x() + bar.get_width() / 2, h),
                              xytext=(0, 3), textcoords="offset points", ha="center", fontsize=8)
-    axes[1].set_title("Context-Only (No Amount) vs. Task 1 Theoretical Ceiling")
+    axes[1].set_title("Context-Only (No Amount) vs. Theoretical Bayes Ceiling")
     axes[1].set_ylabel("Test ROC-AUC (Last 30% Chronological)")
     axes[1].set_ylim(0.5, 0.90)
     axes[1].set_xticks(xc)
@@ -364,9 +364,9 @@ def _write_summary_markdown(sel: dict, tuning: dict, comp: dict, sens: dict, out
     art = sens["test_artefact_counts"]
 
     lines: list[str] = []
-    lines.append("# Task 3 — Feature Engineering & Model Development Summary")
+    lines.append("# Feature Engineering & Model Development Summary")
     lines.append("")
-    lines.append("**Owner:** Le Van Tuan Anh (202416657) · **Modules:** 4 (Feature Engineering) & 5 (Model Development)")
+    lines.append("**Author:** Le Van Tuan Anh (202416657) · **Scope:** Feature Engineering, Feature Selection & Classifier Modeling")
     lines.append("")
     lines.append("## 1. Executive Summary")
     lines.append("")
@@ -401,7 +401,7 @@ def _write_summary_markdown(sel: dict, tuning: dict, comp: dict, sens: dict, out
         "- **Input dataset:** `data/clean/transactions_cleaned.parquet` (6,362,620 rows × 25 columns; 8,213 fraud rows, 0.129% overall)."
     )
     lines.append(
-        "- **Two-scope design:** Causal entity history features (velocity, recency, spending ratio, shared device count) are computed across **all 6,362,620 transactions** (all 5 types) in strictly chronological order using prior rows only. Classifier training and evaluation operate on **`TRANSFER` + `CASH_OUT`** (2,770,409 rows; 100% of fraud labels, 0.2965% base rate), matching Task 1 validation and Task 2 EDA recommendations. At API inference time (`model_code/inference.py`), non-fraud-bearing types (`PAYMENT`, `CASH_IN`, `DEBIT`) are explicitly gated to `0.0` with a documented domain-scope flag."
+        "- **Two-scope design:** Causal entity history features (velocity, recency, spending ratio, shared device count) are computed across **all 6,362,620 transactions** (all 5 types) in strictly chronological order using prior rows only. Classifier training and evaluation operate on **`TRANSFER` + `CASH_OUT`** (2,770,409 rows; 100% of fraud labels, 0.2965% base rate), matching the data-generation validation and EDA recommendations. At API inference time (`model_code/inference.py`), non-fraud-bearing types (`PAYMENT`, `CASH_IN`, `DEBIT`) are explicitly gated to `0.0` with a documented domain-scope flag."
     )
     lines.append(
         "- **Hard leakage guard (`model_code/config.py`):** Programmatically forbids PaySim balance columns (`oldbalanceOrg`, `newbalanceOrig`, `oldbalanceDest`, `newbalanceDest`), `step`, `isFlaggedFraud`, `nameOrig`, `nameDest`, raw identifiers (`transaction_id`, `customer_id`, `device_id`), calendar date/day-of-month, and PaySim exact-10M / zero-amount indicator flags."
@@ -423,8 +423,8 @@ def _write_summary_markdown(sel: dict, tuning: dict, comp: dict, sens: dict, out
     lines.append("")
     lines.append(
         "> **Why 55% / 15% / 30%?** Train + Val equals the first **70%** and held-out Test equals the last **30%**, "
-        "matching Task 1's exact test horizon so results are directly comparable to Task 1's theoretical Bayes ceiling. "
-        "It also gives Task 4 an untouched out-of-sample **Validation (55–70%)** prediction set for business threshold selection without overfitting to Test."
+        "matching the 70/30 reference test horizon from data-generation validation so results are directly comparable to the theoretical Bayes ceiling. "
+        "It also provides an untouched out-of-sample **Validation (55–70%)** prediction set for downstream threshold and cost calibration without overfitting to Test."
     )
     lines.append("")
 
@@ -433,7 +433,7 @@ def _write_summary_markdown(sel: dict, tuning: dict, comp: dict, sens: dict, out
     lines.append(
         f"We engineered **{sel['total_candidate_features']} candidate features** across 10 conceptual groups: transaction amount (`log1p`, type interaction), "
         "core contextual risk signals (`is_new_device`, `is_new_payee`, `is_young_account`, `province_mismatch`, `ip_foreign`, `failed_attempts_24h`, `device_age_ratio`), "
-        "cyclical time-of-day (`event_hour`, `sin/cos`, `is_night`), explicit Task 1 missingness flags, strictly causal customer/device history (`cust_tx_count_1h/24h/7d`, `cust_secs_since_last_tx`, `cust_amount_log_ratio`, `device_customers_so_far`, `device_is_shared`), "
+        "cyclical time-of-day (`event_hour`, `sin/cos`, `is_night`), explicit cleaning missingness flags, strictly causal customer/device history (`cust_tx_count_1h/24h/7d`, `cust_secs_since_last_tx`, `cust_amount_log_ratio`, `device_customers_so_far`, `device_is_shared`), "
         "domain risk-signal interactions (including opposite-direction type×signal terms such as `young_acct_x_cash_out`), and high-cardinality raw geographic columns."
     )
     lines.append("")
@@ -468,12 +468,12 @@ def _write_summary_markdown(sel: dict, tuning: dict, comp: dict, sens: dict, out
     lines.append(
         "- **Why high-cardinality raw geography (`billing_province`, `dest_province`, `ip_country`, `billing_country`) was pruned:** "
         "Validation permutation importance confirms that once `province_mismatch`, `ip_foreign`, `log_ip_distance`, and `is_billing_abroad` are engineered, "
-        "raw 34-province and 15-country dummies consume training split gain while yielding ≤ 0 Validation PR-AUC lift (consistent with Task 1's data design)."
+        "raw 34-province and 15-country dummies consume training split gain while yielding ≤ 0 Validation PR-AUC lift (consistent with the synthetic data-generation design)."
     )
     lines.append(
         "- **Empirical finding on customer velocity / recency features:** All causal customer velocity (`1h`, `24h`, `7d`) and time-since-last-purchase features "
         "are implemented and unit-tested in `model_code/history.py` (with exact batch-vs-online parity for production APIs). On this synthetic dataset, ablation confirms "
-        "Task 1's Condition (d): because customers were linked via session signals rather than latent fraud propensity, raw per-customer transaction history adds near-zero "
+        "the data-generation validation check (Condition d): because customers were linked via session signals rather than latent fraud propensity, raw per-customer transaction history adds near-zero "
         "or slightly noisy lift beyond current-session signals and `device_customers_so_far` (`device_is_shared`). Pruning noisy behavioral history columns improves generalization "
         "and minimizes API feature-store overhead, while keeping the causal `OnlineFeatureStore` ready when real production customer-history drift emerges."
     )
@@ -498,12 +498,12 @@ def _write_summary_markdown(sel: dict, tuning: dict, comp: dict, sens: dict, out
     lines.append("![Permutation Importance](permutation_importance.png)")
     lines.append("")
 
-    lines.append("## 4. Hyperparameter Tuning & Class-Imbalance Coordination (Task 4)")
+    lines.append("## 4. Hyperparameter Tuning & Class-Imbalance Baseline Comparison")
     lines.append("")
     lines.append(
         "All tuning was conducted strictly on **Train (0–55%) → Val (55–70%)**. "
-        "To coordinate cleanly with **Task 4** (which owns full SMOTE/undersampling comparison and cost-based threshold optimization), "
-        "every model family was benchmarked under **both natural class priors** and **cost-sensitive balanced class weights**."
+        "To support downstream imbalance evaluation (full SMOTE/undersampling comparison and cost-based threshold optimization), "
+        "every model family was benchmarked under **both natural class priors** and **cost-sensitive class weights**."
     )
     lines.append("")
     lines.append("| Model Family | Default Val PR-AUC | Tuned Natural Val PR-AUC | Best Weighted Val PR-AUC | Natural Val Brier | Weighted Val Brier | Chosen Mode |")
@@ -535,15 +535,15 @@ def _write_summary_markdown(sel: dict, tuning: dict, comp: dict, sens: dict, out
     lines.append("")
     lines.append(
         "- **Key insight on defaults vs. tuned GBDTs:** Library-default LightGBM (`min_child_samples=20, lr=0.1`) and default XGBoost (`lr=0.3, min_child_weight=1`) "
-        "overfit rare 0.30% fraud events—confirming Task 1's warning. Regularizing leaf size (`min_child_samples >= 150–400` / `min_child_weight >= 20–50`), L2 penalty, "
+        "overfit rare 0.30% fraud events—confirming the data-generation benchmark warning. Regularizing leaf size (`min_child_samples >= 150–400` / `min_child_weight >= 20–50`), L2 penalty, "
         "and lower learning rate with early stopping substantially improves Validation PR-AUC (+138% relative for LightGBM, +36% for XGBoost) and ROC-AUC."
     )
     lines.append(
-        "- **Key insight on class weights (for Task 4):** For Logistic Regression, `class_weight=\"balanced\"` boosts Validation PR-AUC by +44% relative (`0.0197 → 0.0284`) "
+        "- **Key insight on class weights (ranking vs. calibration):** For Logistic Regression, `class_weight=\"balanced\"` boosts Validation PR-AUC by +44% relative (`0.0197 → 0.0284`) "
         "and ROC-AUC (`0.8598 → 0.8747`), though inflating Brier score (`0.00165 → 0.14614`). For LightGBM and XGBoost, natural-prior models already reach peak or near-peak "
         "PR-AUC (`0.2212 / 0.2174`) with sharply calibrated probabilities (`Brier = 0.00140`), whereas moderate weighting (`scale_pos_weight=20`, requiring `boost_from_average=False` in LightGBM) "
         "shifts Brier ~5× (`0.0070`) and full inverse-prior weighting (`scale_pos_weight ≈ 528`) degrades Brier ~87× (`0.1226 / 0.1205`) without improving PR-AUC. "
-        "Both natural and weighted out-of-sample predictions are exported to `data/predictions/val_predictions.parquet` and `data/predictions/test_predictions.parquet` for Task 4."
+        "Both natural and weighted out-of-sample predictions are exported to `data/predictions/val_predictions.parquet` and `data/predictions/test_predictions.parquet` for downstream evaluation."
     )
     lines.append("")
     lines.append("![Tuning and Imbalance Trade-Off](tuning_and_imbalance.png)")
@@ -607,21 +607,21 @@ def _write_summary_markdown(sel: dict, tuning: dict, comp: dict, sens: dict, out
         )
     lines.append("")
 
-    lines.append("### 6.2 Context-Only Benchmark (Excluding `amount`) vs. Task 1 Theoretical Ceiling")
+    lines.append("### 6.2 Context-Only Benchmark (Excluding `amount`) vs. Theoretical Bayes Ceiling")
     lines.append("")
     lines.append(
-        "Removing `amount` completely tests how much signal our engineered contextual + time-of-day features extract relative to Task 1's exact Bayes theoretical ceiling "
-        "(computed from the 9 hidden signals: `TRANSFER ROC-AUC = 0.8117`, `CASH_OUT ROC-AUC = 0.8222`; note our context-only models also legally include `event_hour` from `event_time`):"
+        "Removing `amount` completely tests how much signal our engineered contextual + time-of-day features extract relative to the exact Bayes theoretical ceiling "
+        "from the data-generation report (computed from the 9 hidden signals: `TRANSFER ROC-AUC = 0.8117`, `CASH_OUT ROC-AUC = 0.8222`; note our context-only models also legally include `event_hour` from `event_time`):"
     )
     lines.append("")
     lines.append("| Benchmark (No Amount) | TRANSFER ROC-AUC | TRANSFER PR-AUC | TRANSFER Rec@5%FPR | CASH_OUT ROC-AUC | CASH_OUT PR-AUC | CASH_OUT Rec@5%FPR |")
     lines.append("|---|---:|---:|---:|---:|---:|---:|")
-    lines.append("| Task 1 Theoretical Bayes Ceiling (9 signals, no hour) | 0.8117 | 0.0838 | 35.2% | 0.8222 | 0.0226 | 35.4% |")
-    lines.append("| Task 1 Measuring Stick (Untuned LGBM, no hour) | 0.7929 | 0.0681 | 32.7% | 0.8064 | 0.0180 | 32.3% |")
+    lines.append("| Theoretical Bayes Ceiling (9 signals, no hour) | 0.8117 | 0.0838 | 35.2% | 0.8222 | 0.0226 | 35.4% |")
+    lines.append("| Reference Measuring Stick (Untuned LGBM, no hour) | 0.7929 | 0.0681 | 32.7% | 0.8064 | 0.0180 | 32.3% |")
     for k in ("logreg", "lightgbm", "xgboost"):
         cm = sens["context_only_without_amount"][k]
         lines.append(
-            f"| **{MODEL_LABELS[k]} (Task 3 Context + Hour)** | {cm['TRANSFER']['roc_auc']:.4f} | "
+            f"| **{MODEL_LABELS[k]} (Context + Hour)** | {cm['TRANSFER']['roc_auc']:.4f} | "
             f"{cm['TRANSFER']['auc_pr']:.4f} | {cm['TRANSFER']['recall_at_5pct_fpr']:.1%} | "
             f"{cm['CASH_OUT']['roc_auc']:.4f} | {cm['CASH_OUT']['auc_pr']:.4f} | {cm['CASH_OUT']['recall_at_5pct_fpr']:.1%} |"
         )
@@ -629,17 +629,17 @@ def _write_summary_markdown(sel: dict, tuning: dict, comp: dict, sens: dict, out
     lines.append("![Sensitivity Analysis](sensitivity_analysis.png)")
     lines.append("")
 
-    lines.append("## 7. Hand-Off Artifacts for Task 4 & Task 5")
+    lines.append("## 7. Downstream Hand-Off Artifacts")
     lines.append("")
-    lines.append("### For Task 4 (Imbalance Handling, Evaluation & Threshold Selection)")
+    lines.append("### For Imbalance Handling, Cost Evaluation & Threshold Selection")
     lines.append("- `data/predictions/val_predictions.parquet`: Out-of-sample Validation (55–70%) probabilities (`natural` and `balanced` variants for all 4 models) + `amount`, `type`, `isFraud`, `is_cap_10m`, `is_zero_amount` — **use this split to optimize decision thresholds and score bands without leaking Test**.")
     lines.append("- `data/predictions/test_predictions.parquet`: Held-out Test (70–100%) probabilities from final Train+Val models — **use strictly for final unbiased cost/metric evaluation**.")
-    lines.append("- `models/feature_pipeline.joblib` + `model_code/features.py`: Reusable leak-free feature engineering & preprocessing pipeline so Task 4 can plug SMOTE / random undersampling strictly inside the training split.")
+    lines.append("- `models/feature_pipeline.joblib` + `model_code/features.py`: Reusable leak-free feature engineering & preprocessing pipeline so SMOTE / random undersampling can be applied strictly inside the training split.")
     lines.append("")
-    lines.append("### For Task 5 (Deployment & Monitoring)")
+    lines.append("### For Real-Time API Deployment & Monitoring")
     lines.append(f"- **Recommended production model artifact:** `{models[rec_key]['artifact_path']}` ({models[rec_key]['artifact_size_mb']:.2f} MB, median latency {models[rec_key]['single_tx_latency_ms']['median_ms']:.2f} ms/tx, CPU-only, zero CUDA dependencies).")
     lines.append("- All four trained end-to-end scikit-learn `Pipeline` artifacts saved in `models/` (`logreg_pipeline.joblib`, `random_forest_pipeline.joblib`, `lightgbm_pipeline.joblib`, `xgboost_pipeline.joblib`) plus `models/model_manifest.json`.")
-    lines.append("- `model_code/inference.py` (`FraudModelScorer`) + `model_code/history.py` (`OnlineFeatureStore`): Drop-in single-transaction real-time API wrapper accepting raw or cleaned JSON payloads, returning `fraud_probability`, `triggered_signals`, `in_fraud_scope`, `latency_ms`, and optional Task 4 `decision_band`.")
+    lines.append("- `model_code/inference.py` (`FraudModelScorer`) + `model_code/history.py` (`OnlineFeatureStore`): Drop-in single-transaction real-time API wrapper accepting raw or cleaned JSON payloads, returning `fraud_probability`, `triggered_signals`, `in_fraud_scope`, `latency_ms`, and optional operating `decision_band`.")
     lines.append("")
 
     out_path = out_dir / "model_comparison_summary.md"

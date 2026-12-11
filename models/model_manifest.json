@@ -1,5 +1,5 @@
 {
-  "task": "Task 3 \u2014 Feature Engineering & Model Development",
+  "stage": "Feature Engineering & Model Development",
   "seed": 20261204,
   "python": "3.12.3",
   "versions": {
@@ -74,29 +74,29 @@
       "logreg": {
         "path": "models/logreg_pipeline.joblib",
         "size_mb": 0.004,
-        "median_latency_ms": 14.906,
+        "median_latency_ms": 15.285,
         "imbalance_mode": "balanced"
       },
       "random_forest": {
         "path": "models/random_forest_pipeline.joblib",
         "size_mb": 3.298,
-        "median_latency_ms": 37.429,
+        "median_latency_ms": 38.31,
         "imbalance_mode": "natural"
       },
       "lightgbm": {
         "path": "models/lightgbm_pipeline.joblib",
         "size_mb": 0.065,
-        "median_latency_ms": 14.041,
+        "median_latency_ms": 14.309,
         "imbalance_mode": "natural"
       },
       "xgboost": {
         "path": "models/xgboost_pipeline.joblib",
         "size_mb": 0.153,
-        "median_latency_ms": 16.411,
+        "median_latency_ms": 19.715,
         "imbalance_mode": "natural"
       }
     },
-    "predictions_for_task4": {
+    "predictions": {
       "val": "data/predictions/val_predictions.parquet",
       "test": "data/predictions/test_predictions.parquet"
     }

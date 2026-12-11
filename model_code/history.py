@@ -5,7 +5,7 @@ Design principle: zero train-serve skew and zero temporal leakage.
   spending-baseline, and device-sharing features across ALL 6.36M transactions in
   strictly chronological order using strictly prior rows only.
 - Online mode (`OnlineFeatureStore`) maintains lightweight per-customer and per-device
-  state for real-time single-transaction API scoring (Task 5), producing values
+  state for real-time single-transaction API scoring, producing values
   mathematically identical to batch mode (verified by unit tests).
 
 Special handling of cleaned data quality edge cases:
@@ -260,7 +260,7 @@ def compute_historical_features(
 
 
 # ---------------------------------------------------------------------------
-# Online / Single-Transaction Feature Store (for Task 5 Real-Time API)
+# Online / Single-Transaction Feature Store (for Real-Time API Deployment)
 # ---------------------------------------------------------------------------
 @dataclass
 class _CustomerState:
@@ -281,7 +281,7 @@ class _DeviceState:
 class OnlineFeatureStore:
     """In-memory streaming entity feature store matching `compute_historical_features`.
 
-    Used by the real-time scoring API (Task 5) to compute identical customer and
+    Used by the real-time scoring API to compute identical customer and
     device historical features for a single incoming transaction, and optionally
     update entity state once the event is accepted.
     """

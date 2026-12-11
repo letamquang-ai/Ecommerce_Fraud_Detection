@@ -1,4 +1,4 @@
-"""Unit and parity tests for Task 3 feature engineering and real-time inference.
+"""Unit and parity tests for feature engineering and real-time inference.
 
 Run from repository root:
     python -m model_code.test_pipeline
@@ -126,10 +126,15 @@ def test_single_transaction_parity_and_raw_normalization() -> None:
     full = pd.concat([df, hist], axis=1)
     tc = full[full["type"].isin(C.FRAUD_TYPES)].reset_index(drop=True)
 
-    feats = [f for f in ALL_ENGINEERED_FEATURES if f not in ("billing_province", "dest_province")]
+    # Test ALL 61 engineered features (including high_card_geo + missing_flags) to guarantee
+    # zero output column-name collisions (e.g. dest_province_unknown vs dest_province_missing)
+    # and zero forbidden characters for XGBoost.
+    feats = list(ALL_ENGINEERED_FEATURES)
     for mode in ("linear", "rf", "gbdt"):
         pipe = build_feature_pipeline(feats, mode=mode, normalize_inputs=True)
         X_batch = pipe.fit_transform(tc)
+        assert X_batch.columns.is_unique, f"Duplicate output columns in mode={mode}"
+        assert not any(any(ch in str(c) for ch in "[]<>") for c in X_batch.columns), "XGBoost-unsafe column name"
         X_one = pipe.transform(tc.iloc[[0]])
         np.testing.assert_allclose(
             X_batch.iloc[0].to_numpy(dtype=np.float64),
@@ -232,7 +237,7 @@ def main() -> None:
     test_batch_vs_online_history_parity()
     test_single_transaction_parity_and_raw_normalization()
     test_saved_models_if_present()
-    print("All Task 3 pipeline tests passed.")
+    print("All feature & inference pipeline tests passed.")
 
 
 if __name__ == "__main__":

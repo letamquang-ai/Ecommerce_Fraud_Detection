@@ -38,7 +38,7 @@ from .split import assign_chronological_splits, chronological_sort_key, summariz
 
 FEATURE_CACHE_PATH = C.DATA_DIR / "features" / "tc_with_history.parquet"
 
-# Reference conservative LightGBM used strictly for ablation & selection (matches Task 1 measuring stick)
+# Reference conservative LightGBM used strictly for ablation & selection (matches the data-generation measuring stick)
 SELECTION_LGBM_PARAMS = {
     "n_estimators": 300,
     "learning_rate": 0.05,
@@ -426,7 +426,7 @@ def choose_selected_features(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Task 3: Feature preparation and multi-stage feature selection.")
+    ap = argparse.ArgumentParser(description="Feature preparation and multi-stage feature selection.")
     ap.add_argument("--force-cache", action="store_true", help="Recompute historical features cache.")
     ap.add_argument("--perm-repeats", type=int, default=5, help="Permutation repeats on Val.")
     args = ap.parse_args()

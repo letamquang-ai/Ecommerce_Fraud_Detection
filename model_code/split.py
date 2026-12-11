@@ -9,7 +9,7 @@ To keep those rows on their true chronological day WITHOUT ever exposing `step`
 or calendar date to any model:
 - Valid `event_time` rows use exact seconds since `WINDOW_START`.
 - Missing `event_time` rows use their calendar day from `paysim_source_columns.parquet`
-  (`step` column, kept aside by Task 1 specifically for checks) placed at noon
+  (`step` column, kept aside by data cleaning specifically for checks) placed at noon
   of that day, or—if the aside file is unavailable—linear interpolation of the
   monotone original file order (PaySim rows are ordered by `step`).
 """
@@ -81,7 +81,7 @@ def assign_chronological_splits(
 
     Default 55% / 15% / 30% guarantees:
     - Strictly chronological split with no temporal leakage.
-    - Train + Val = first 70%, Test = last 30% (aligned with Task 1's 70/30 validation horizon).
+    - Train + Val = first 70%, Test = last 30% (aligned with the 70/30 reference validation horizon).
     """
     n = len(df_tc)
     tx_id = df_tc["transaction_id"].astype(str).to_numpy()

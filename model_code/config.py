@@ -1,4 +1,4 @@
-"""Configuration, paths, and strict leakage-prevention guards for Task 3."""
+"""Configuration, paths, and strict leakage-prevention guards for modeling."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ PAYSIM_CAP_AMOUNT = 10_000_000.0
 
 # Chronological split fractions within TRANSFER + CASH_OUT:
 #   Train: 0% -> 55%  (model fitting during selection & tuning)
-#   Val:   55% -> 70% (feature selection, hyperparameter tuning, T4 threshold tuning)
-#   Test:  70% -> 100% (held-out final evaluation; matches T1's 70/30 test horizon)
+#   Val:   55% -> 70% (feature selection, hyperparameter tuning, threshold calibration)
+#   Test:  70% -> 100% (held-out final evaluation; matches the 70/30 reference test horizon)
 TRAIN_FRAC = 0.55
 VAL_FRAC = 0.15
 TEST_FRAC = 0.30
@@ -73,7 +73,7 @@ CLEAN_INPUT_COLUMNS = [
     "failed_attempts_missing",
 ]
 
-# Missingness flags produced by Task 1 cleaning
+# Missingness flags produced by data cleaning
 MISSING_FLAG_COLUMNS = [
     "event_time_missing",
     "account_age_missing",

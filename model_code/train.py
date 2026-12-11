@@ -1,4 +1,4 @@
-"""Task 3: Model Development — Hyperparameter Tuning, Imbalance Comparison, Final Refit & Sensitivity Checks.
+"""Model Development — Hyperparameter Tuning, Imbalance Comparison, Final Refit & Sensitivity Checks.
 
 Run from repository root (after `python -m model_code.select`):
     python -m model_code.train
@@ -19,9 +19,9 @@ Workflow (strictly zero leakage):
     - Sensitivity checks report Test metrics:
         (a) full Test set (TRANSFER, CASH_OUT, COMBINED)
         (b) excluding PaySim exact 10,000,000 cap & 0-amount artefact rows
-        (c) context-only models (without amount) vs. Task 1 theoretical ceiling
-    - Exports lightweight `.joblib` pipelines to `models/` (Task 5 hand-off) and
-      out-of-sample Val & Test prediction parquets to `data/predictions/` (Task 4 hand-off).
+        (c) context-only models (without amount) vs. the data-generation theoretical ceiling
+    - Exports lightweight `.joblib` pipelines to `models/` (for API deployment) and
+      out-of-sample Val & Test prediction parquets to `data/predictions/` (for threshold & cost evaluation).
 """
 
 from __future__ import annotations
@@ -122,7 +122,7 @@ def tune_logreg(
             best_bal_val_p = p_va
 
     # Pick winner by Val Combined AUC-PR; only switch away from calibrated natural prior
-    # if class weighting yields a meaningful (>5% relative) PR-AUC gain (keeps probabilities calibrated for T4/T5).
+    # if class weighting yields a meaningful (>5% relative) PR-AUC gain (keeps probabilities calibrated).
     use_balanced = best_bal_score > best_nat_score * 1.05
     best_params = best_bal_params if use_balanced else best_nat_params
     return {
@@ -267,7 +267,7 @@ def tune_lightgbm(
     pos_weight = float((y_tr == 0).sum() / max((y_tr == 1).sum(), 1))
     trials = []
 
-    # 1. Library defaults (explicitly flagged in Task 1 as overfitting 0.1-0.3% fraud)
+    # 1. Library defaults (known from data-generation benchmarks to overfit 0.1-0.3% fraud)
     t0 = time.time()
     clf_def = lgb.LGBMClassifier(random_state=C.SEED, n_jobs=-1, verbose=-1)
     clf_def.fit(X_tr, y_tr)
@@ -684,7 +684,7 @@ def _benchmark_single_tx_latency(model_path: Path, sample_records: list[dict], n
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Task 3: Train, tune, evaluate, and export fraud models.")
+    ap = argparse.ArgumentParser(description="Train, tune, evaluate, and export fraud detection models.")
     ap.add_argument("--selection", default=str(C.REPORTS_DIR / "feature_selection_results.json"))
     args = ap.parse_args()
 
@@ -755,7 +755,7 @@ def main() -> None:
         "xgboost": res_xgb,
     }
 
-    # Save out-of-sample Validation predictions for Task 4 threshold & cost calibration
+    # Save out-of-sample Validation predictions for downstream threshold & cost calibration
     df_va_meta = df_tc.loc[va_mask, ["transaction_id", "event_time", "type", "amount", "isFraud"]].reset_index(drop=True)
     df_va_meta["is_cap_10m"] = df_va_meta["amount"] == C.PAYSIM_CAP_AMOUNT
     df_va_meta["is_zero_amount"] = df_va_meta["amount"] == 0.0
@@ -767,7 +767,7 @@ def main() -> None:
         ).astype(np.float32)
     val_pred_path = C.PREDICTIONS_DIR / "val_predictions.parquet"
     df_va_meta.to_parquet(val_pred_path, index=False)
-    print(f"\nSaved Validation (55-70%) predictions for Task 4 -> {val_pred_path}")
+    print(f"\nSaved Validation (55-70%) predictions -> {val_pred_path}")
 
     # Persist clean JSON of tuning trials (without large probability arrays)
     tuning_json = {}
@@ -791,7 +791,7 @@ def main() -> None:
     df_trva = df_tc.loc[trva_mask]
     df_te = df_tc.loc[te_mask]
 
-    # Save standalone fitted feature pipeline (for Task 4 resampling & Task 5 inspection)
+    # Save standalone fitted feature pipeline (for resampling experiments & deployment inspection)
     feat_pipe = build_feature_pipeline(selected_features, mode="linear", normalize_inputs=True)
     feat_pipe.fit(df_trva)
     feat_pipe_path = C.MODELS_DIR / "feature_pipeline.joblib"
@@ -835,7 +835,7 @@ def main() -> None:
         p_te = pipe.predict_proba(df_te)[:, 1]
         df_te_meta[f"p_{key}"] = p_te.astype(np.float32)
 
-        # Also fit & store the alternate imbalance variant's test probabilities for Task 4 comparison
+        # Also fit & store the alternate imbalance variant's test probabilities for imbalance comparison
         alt_params = (
             dict(tuning_all[key]["best_natural_params"])
             if tuning_all[key]["chosen_imbalance_mode"] == "balanced"
@@ -853,7 +853,7 @@ def main() -> None:
             df_te_meta[f"p_{key}_natural"] = p_te.astype(np.float32)
             df_te_meta[f"p_{key}_balanced"] = p_te_alt.astype(np.float32)
 
-        # Enable input normalization on the saved pipeline so Task 5 API handles raw/clean strings
+        # Enable input normalization on the saved pipeline so the real-time API handles raw/clean strings
         pipe.named_steps["engineer"].normalize_inputs = True
         model_path = C.MODELS_DIR / f"{key}_pipeline.joblib"
         joblib.dump(pipe, model_path, compress=3)
@@ -897,12 +897,12 @@ def main() -> None:
 
     test_pred_path = C.PREDICTIONS_DIR / "test_predictions.parquet"
     df_te_meta.to_parquet(test_pred_path, index=False)
-    print(f"\nSaved Test (70-100%) predictions for Task 4 -> {test_pred_path}")
+    print(f"\nSaved Test (70-100%) predictions -> {test_pred_path}")
 
     # ------------------------------------------------------------------
-    # 3. Context-Only Sensitivity Benchmark (without `amount`) vs. Task 1 Ceiling
+    # 3. Context-Only Sensitivity Benchmark (without `amount`) vs. Theoretical Ceiling
     # ------------------------------------------------------------------
-    print("\n=== Sensitivity Check: Context-Only Models (excluding amount) vs. Task 1 Ceiling ===")
+    print("\n=== Sensitivity Check: Context-Only Models (excluding amount) vs. Theoretical Ceiling ===")
     for key in ("logreg", "lightgbm", "xgboost"):
         params = dict(tuning_all[key]["best_natural_params"])
         pipe_ctx = _build_full_pipeline(key, params, selected_features, include_amount=False)
@@ -941,7 +941,7 @@ def main() -> None:
 
     import sklearn
     manifest = {
-        "task": "Task 3 — Feature Engineering & Model Development",
+        "stage": "Feature Engineering & Model Development",
         "seed": C.SEED,
         "python": platform.python_version(),
         "versions": {
@@ -967,7 +967,7 @@ def main() -> None:
                 }
                 for k in model_comparison
             },
-            "predictions_for_task4": {
+            "predictions": {
                 "val": str(val_pred_path),
                 "test": str(test_pred_path),
             },
@@ -977,7 +977,7 @@ def main() -> None:
         json.dumps(manifest, indent=2), encoding="utf-8"
     )
     print(f"\nRecommended leading candidate (by Val AUC-PR): {recommended_model}")
-    print(f"All Task 3 training, tuning, sensitivity checks, and exports completed in {time.time() - t_all:.1f}s")
+    print(f"All model training, tuning, sensitivity checks, and exports completed in {time.time() - t_all:.1f}s")
 
 
 if __name__ == "__main__":
