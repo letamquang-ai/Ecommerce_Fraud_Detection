@@ -68,3 +68,31 @@ python -m clean_code.score
 **Documentation:**
 - `docs/data_dictionary.md`, in section 5.
 - `reports/data_cleaning/data_cleaning_report.pdf`: the rules, the evidence behind each, before/after comparison and the score, the counts are the JSON files in the same folder.
+
+## Feature Engineering & Model Development
+
+The modeling pipeline reads `data/clean/transactions_cleaned.parquet` (built above). All feature engineering, splitting, selection, training, and single-transaction inference code lives in `model_code/` (no notebook-only steps).
+
+```bash
+# 1. Compute strictly causal history features across all 6.36M rows & run feature selection / ablation
+python -m model_code.select
+
+# 2. Tune, compare (natural vs. weighted), refit on Train+Val (0-70%), evaluate Test (70-100%), run sensitivity checks & export artifacts
+python -m model_code.train
+
+# 3. Generate comparison charts and written summary report
+python -m model_code.report
+
+# 4. Verify leakage guards, causal history parity, and single-transaction inference
+python -m model_code.test_pipeline
+```
+
+**Outputs:**
+- `models/feature_pipeline.joblib`: standalone reusable scikit-learn feature engineering + preprocessing pipeline (for resampling experiments and API deployment).
+- `models/{logreg,random_forest,lightgbm,xgboost}_pipeline.joblib`: lightweight end-to-end scikit-learn `Pipeline` artifacts (`<= 3.30 MB` each, CPU-only, real-time single-transaction API ready).
+- `models/model_manifest.json`: schema, selected features, library versions, model sizes, latency benchmarks, and recommended candidate (`lightgbm`).
+- `data/predictions/val_predictions.parquet` & `data/predictions/test_predictions.parquet`: out-of-sample Validation (55–70%) and held-out Test (70–100%) probabilities (natural and weighted variants for all 4 models) for downstream threshold and cost evaluation.
+
+**Documentation:**
+- `reports/modeling/model_comparison_summary.md`: full written summary with ablation, permutation importance, tuning/imbalance comparison, Test results, sensitivity checks (excluding PaySim's 10M cap and context-only ceiling benchmark), and downstream hand-off specs.
+- `reports/modeling/*.json` & `reports/modeling/*.png`: structured result JSONs and 6 comparison figures.
