@@ -121,5 +121,5 @@ No baseline prediction files or trained models are required. The experiment chec
 - `reports/evaluation/`: generated tables and figures, read by the notebook.
 
 **Documentation:**
-- [`docs/model_evaluation.md`](docs/model_evaluation.md): team guide with metric definitions and API integration.
-- [`reports/evaluation/decision_memo.md`](reports/evaluation/decision_memo.md): recommendation and limitations.
+- `docs/model_evaluation.md`: team guide with metric definitions and API integration.
+- `reports/evaluation/decision_memo.md`: recommendation and limitations.
