@@ -1,6 +1,6 @@
 # Feature Engineering & Model Development Summary
 
-**Author:** Le Van Tuan Anh (202416657) · **Scope:** Feature Engineering, Feature Selection & Classifier Modeling
+**Scope:** Feature Engineering, Feature Selection & Classifier Modeling
 
 ## 1. Executive Summary
 
