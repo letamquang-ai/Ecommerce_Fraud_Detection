@@ -1,5 +1,7 @@
 # Ecommerce Fraud Detection
 
+**Hướng dẫn cho thành viên nhóm** — [Đọc kết quả, chuẩn bị slide và tích hợp mô hình vào API](docs/model_evaluation.md) · [Notebook đã chạy](evaluation.ipynb)
+
 ## Data generation
 
 The data generation process used the fixed seed 20261204, below are the steps to generate the synthetic dataset.
@@ -99,11 +101,13 @@ python -m model_code.test_pipeline
 
 ## Imbalance Handling, Model Evaluation & Threshold Selection
 
+See the [team guide in Vietnamese](docs/model_evaluation.md) for metric definitions and API integration, or the [decision memo](reports/evaluation/decision_memo.md) for the recommendation and limitations.
+
 After installing the pinned dependencies and completing **Data cleaning** above, run from the repository root:
 
 ```bash
-python -m unittest eval_code.test_evaluation
 python -m eval_code.experiment
+python -m unittest eval_code.test_evaluation
 jupyter lab evaluation.ipynb
 ```
 
