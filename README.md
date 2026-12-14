@@ -96,3 +96,30 @@ python -m model_code.test_pipeline
 **Documentation:**
 - `reports/modeling/model_comparison_summary.md`: full written summary with ablation, permutation importance, tuning/imbalance comparison, Test results, sensitivity checks (excluding PaySim's 10M cap and context-only ceiling benchmark), and downstream hand-off specs.
 - `reports/modeling/*.json` & `reports/modeling/*.png`: structured result JSONs and 6 comparison figures.
+
+## Imbalance Handling, Model Evaluation & Threshold Selection
+
+The evaluation pipeline reuses the feature list, tuning parameters and chronological split from **Feature Engineering & Model Development** (run that first). All resampling, cost evaluation and threshold selection code lives in `eval_code/`. Run from the repository root:
+
+```bash
+# 1. Compare imbalance-handling variants and select the model and thresholds (builds the history cache if absent)
+python -m eval_code.experiment
+
+# 2. Run evaluation tests
+python -m unittest eval_code.test_evaluation
+
+# 3. Review the generated tables and figures on evaluation.ipynb
+jupyter lab 
+```
+
+No baseline prediction files or trained models are required. The experiment checks split summaries against the modeling report. Rebuild the history cache after changing inputs.
+
+**Outputs:**
+- `models/evaluation/pipeline.joblib`: exact fitted model for deployment (local, reproducible with step 1).
+- `models/evaluation/policy.json`: paired `thresholds` object for review and block decisions.
+- `data/evaluation/`: local intermediate models and validation scores.
+- `reports/evaluation/`: generated tables and figures, read by the notebook.
+
+**Documentation:**
+- [`docs/model_evaluation.md`](docs/model_evaluation.md): team guide with metric definitions and API integration.
+- [`reports/evaluation/decision_memo.md`](reports/evaluation/decision_memo.md): recommendation and limitations.
