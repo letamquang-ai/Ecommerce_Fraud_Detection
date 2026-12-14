@@ -1,5 +1,35 @@
 # Ecommerce Fraud Detection
 
+## Task 4 · Imbalance, evaluation and decision thresholds
+
+After installing the pinned dependencies and completing **Data cleaning** below, run from the repository root:
+
+```bash
+python -m unittest task4.test_task4
+python -m task4.experiment
+jupyter lab task4_evaluation.ipynb
+```
+
+The experiment reuses the committed T3 feature list, tuning parameters and chronological split. It builds the history cache if absent and checks split summaries against T3. Rebuild the cache after changing inputs. No T3 prediction files or trained models are required. Local intermediate models and validation scores stay under `data/task4/`. The notebook reads the generated tables and figures from [reports/task4](reports/task4/).
+
+**Experiment design.** Keep T3 preprocessing fitted on the original train partition. Compare five variants within each family using a fixed seed. Logistic regression, LightGBM and XGBoost use T3's best natural hyperparameters. Random Forest uses the smaller T3 default (100 trees, depth 10) across all variants for CPU cost. Differences from T3 include fixed iteration counts without early stopping and training only on the first 55% even for final scoring. This keeps the deployed model identical to the model used to set thresholds.
+
+- Natural uses all training records. Weighted uses balanced weights for logistic regression and forest, or positive weight 20 for boosting.
+- Random undersampling, random oversampling and SMOTENC target roughly one fraud per 50 legitimate records. Validation and test retain their original prevalence.
+- SMOTENC operates separately by transaction type. It interpolates standardized log amounts, account and device ages and payee history among complete fraud examples. The categorical profile groups channel, OS, browser and device sharing. A fraud donor matching that profile supplies the remaining context. The transformer recomputes interactions. This approximation can weaken correlations with donor fields. Generated rows never enter the history store.
+
+**Policy.** Rank candidates by minimum validation cost, breaking ties by average precision. For every distinct score boundary, consider all feasible higher block thresholds using a sliding minimum. Score ties stay together. Validation limits are 1% sent to review and 0.5% of legitimate transactions blocked. These are assumptions, not guarantees for future batches.
+
+| Action | Expected cost in source units |
+|---|---|
+| Approve | Half the amount for fraud, zero for legitimate payments |
+| Review | 0.5% of the median legitimate training amount per review, plus 10% of the missed loss for reviewed fraud |
+| Block | 10% of that median on legitimate payments, zero for fraud |
+
+Assume reviews catch 90% of fraud and release all legitimate payments. Net savings use approval of all transactions as the reference. Sensitivity varies missed loss by ±40%. Neither the monetary assumptions nor queue capacity have been validated by an operator. Alert precision, recall and F1 treat both review and block as positive. AP measures ranking. Scores after resampling should not be interpreted as calibrated probabilities.
+
+**Task 5 handoff.** Load `models/task4/pipeline.joblib` with `FraudModelScorer.from_path` and pass the `thresholds` object from its paired `models/task4/policy.json` to `score_transaction`. Apply the policy to TRANSFER and CASH_OUT. Scores at or above block trigger auto-block, scores from review up to block enter manual review, and lower scores are approved. Preserve full cutoff precision. The exact fitted model is local and reproducible via the command above. Check observed review and false-block rates before enabling automated actions.
+
 ## Data generation
 
 The data generation process used the fixed seed 20261204, below are the steps to generate the synthetic dataset.
