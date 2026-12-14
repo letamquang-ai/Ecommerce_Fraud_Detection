@@ -42,8 +42,16 @@ python -m gen_code.realism_baf path/to/Base.csv                                 
 
 Run `jupyter lab` in the `root` directory, open `eda.ipynb` and run all cells. Remember to create the kernel for the environment.
 
-**Outputs**
-- 9 plot images in `reports/eda`.
+**Outputs:**
+- `reports/eda/amount_distribution.png`: distribution of transaction amounts.
+- `reports/eda/candidate_signal_lift.png`: fraud lift of candidate signals.
+- `reports/eda/fraud_rate_by_browser.png`: fraud rate by browser.
+- `reports/eda/fraud_rate_by_channel.png`: fraud rate by channel.
+- `reports/eda/fraud_rate_by_hour.png`: fraud rate by hour.
+- `reports/eda/fraud_rate_by_os.png`: fraud rate by operating system.
+- `reports/eda/fraud_rate_province_mismatch.png`: fraud rate by province mismatch.
+- `reports/eda/missing_values_by_column.png`: missing values in each column.
+- `reports/eda/volume_and_fraud_rate_by_type.png`: transaction volume and fraud rate by transaction type.
 
 **Documentation**
 - `reports/eda/eda_report.pdf`.
