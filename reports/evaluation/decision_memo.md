@@ -17,5 +17,5 @@ At a fixed top 1% depth, the [test ranking](capacity.csv) captured 31.91% of fra
 ## Risks and follow-up
 
 - [Test AP](test.csv) was 0.27014 and fell to 0.24462 after excluding simulator cap and zero transactions. TRANSFER AP was 0.07167 versus 0.44506 for CASH_OUT. Track these separately.
-- Fraud prevalence rose from 0.1651% to 0.5591%. LightGBM with SMOTENC had lower realized test cost than the validation winner. Keep the original choice for this evaluation and compare again on fresh time windows. T3 refitted on train plus validation, so its test AP is not a matched comparison.
+- Fraud prevalence rose from 0.1651% to 0.5591%. LightGBM with SMOTENC had lower realized test cost than the validation winner. Keep the original choice for this evaluation and compare again on fresh time windows. The original modeling pipeline refitted on train plus validation, so its test AP is not a matched comparison.
 - Monitor review workload and confirmed false declines against 1% and 0.5% respectively. Validate the assumed 90% analyst detection rate and unit costs with actual outcomes. If limits are exceeded, pause automated expansion and review the policy on new labeled data.

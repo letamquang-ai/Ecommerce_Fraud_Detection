@@ -1,4 +1,4 @@
-"""Reproduce T3 features and compare fixed-parameter imbalance variants."""
+"""Reuse the selected features and compare fixed-parameter imbalance variants."""
 import json
 from pathlib import Path
 
@@ -14,8 +14,8 @@ from model_code.train import _build_full_pipeline, _load_selected_features
 from model_code.select import prepare_tc_dataset
 from .policy import Costs, choose, curve, evaluate
 
-OUT = Path("reports/task4")
-CACHE = Path("data/task4")
+OUT = Path("reports/evaluation")
+CACHE = Path("data/evaluation")
 METHODS = ("natural", "weighted", "under", "over", "smotenc")
 
 
@@ -81,7 +81,7 @@ def run():
     data, summary = prepare_tc_dataset()
     expected = json.loads((C.REPORTS_DIR / "split_summary.json").read_text())
     if summary != expected:
-        raise ValueError(f"Split differs from T3: {summary}")
+        raise ValueError(f"Split differs from the modeling report: {summary}")
     train = data.loc[data.split == "train"].reset_index(drop=True)
     val = data.loc[data.split == "val"].reset_index(drop=True)
     del data
@@ -91,12 +91,12 @@ def run():
     synthetic = synthesize(train, int((y == 0).sum()//50))
     results = []
     for key in ("lightgbm", "xgboost", "logreg", "random_forest"):
-        # Use T3's smaller forest for the five-way comparison on CPU.
+        # Use the smaller baseline forest for the five-way comparison on CPU.
         base = (config[key]["default_trial"]["params"] if key == "random_forest"
                 else config[key]["best_natural_params"])
         pipe = _build_full_pipeline(key, base, features)
         if key == "xgboost":
-            # Both boosting models use the same T3 preprocessor.
+            # Both boosting models use the same preprocessor.
             pipe.steps[:-1] = transform.steps
         else:
             transform = pipe[:-1]

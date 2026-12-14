@@ -11,14 +11,14 @@ from .policy import Costs, capacity_table, choose, curve, evaluate
 
 
 class PolicyTests(unittest.TestCase):
-    @unittest.skipUnless(Path("models/task4/policy.json").exists() and FEATURE_CACHE_PATH.exists(),
+    @unittest.skipUnless(Path("models/evaluation/policy.json").exists() and FEATURE_CACHE_PATH.exists(),
                          "Run the full experiment for the deployment check")
     def test_handoff(self):
-        policy = json.loads(Path("models/task4/policy.json").read_text())
+        policy = json.loads(Path("models/evaluation/policy.json").read_text())
         cuts = policy["thresholds"]
-        scorer = FraudModelScorer.from_path("models/task4/pipeline.joblib")
+        scorer = FraudModelScorer.from_path("models/evaluation/pipeline.joblib")
         data = pd.read_parquet(FEATURE_CACHE_PATH, filters=[("split", "=", "val")])
-        scores = np.load(f"data/task4/{policy['candidate']}.npy")
+        scores = np.load(f"data/evaluation/{policy['candidate']}.npy")
         for band, mask in (
             ("auto_approve", scores < cuts["review"]),
             ("manual_review", (scores >= cuts["review"]) & (scores < cuts["block"])),

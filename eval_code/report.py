@@ -16,8 +16,8 @@ from sklearn.metrics import precision_recall_curve, roc_curve
 from model_code.select import FEATURE_CACHE_PATH
 from .policy import capacity_table, choose, curve, evaluate
 
-OUT = Path("reports/task4")
-CACHE = Path("data/task4")
+OUT = Path("reports/evaluation")
+CACHE = Path("data/evaluation")
 
 
 def compare(ranked, y):
@@ -81,7 +81,7 @@ def finalize(results, val, costs):
     best = ranked.iloc[0]
     cuts = {k: float(best[k]) for k in ("review", "block")}
     name = best.candidate
-    target = Path("models/task4")
+    target = Path("models/evaluation")
     target.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(CACHE / f"{name}.joblib", target / "pipeline.joblib")
     policy = dict(candidate=name, thresholds=cuts, assumptions=asdict(costs),
