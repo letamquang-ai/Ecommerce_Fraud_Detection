@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.calibration import calibration_curve
-from sklearn.metrics import precision_recall_curve, roc_curve
+from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score, roc_curve
 
 from model_code.select import FEATURE_CACHE_PATH
 from .policy import capacity_table, choose, curve, evaluate
@@ -20,11 +20,16 @@ OUT = Path("reports/evaluation")
 CACHE = Path("data/evaluation")
 
 
-def compare(ranked, y):
+def family_winners(ranked):
+    """Input is sorted by validation cost, then descending AP."""
+    families = ranked.candidate.str.rsplit("_", n=1).str[0]
+    return ranked.candidate[~families.duplicated()].tolist()
+
+
+def compare(names, y):
     """Draw one cost-selected variant per family to keep each panel readable."""
     fig, (pr, roc) = plt.subplots(1, 2, figsize=(11, 4.5), layout="constrained")
-    families = ranked.candidate.str.rsplit("_", n=1).str[0]
-    for name in ranked.candidate[~families.duplicated()]:
+    for name in names:
         scores = np.load(CACHE / f"{name}.npy")
         precision, recall, _ = precision_recall_curve(y, scores, drop_intermediate=True)
         fpr, tpr, _ = roc_curve(y, scores)
@@ -39,6 +44,38 @@ def compare(ranked, y):
     fig.suptitle("Validation • lowest-cost variant per classifier", weight="bold")
     fig.savefig(OUT / "comparison.png", dpi=150)
     plt.close(fig)
+
+
+def plot_test_by_type(test, scores):
+    """Compare frozen validation selections on the same two test subsets."""
+    for kind, title, xlabel, ylabel in [
+        ("pr", "Precision–recall", "Recall", "Precision"),
+        ("roc", "ROC", "False positive rate", "True positive rate"),
+    ]:
+        fig, axes = plt.subplots(1, 2, figsize=(12, 5), layout="constrained")
+        for ax, tx_type in zip(axes, ("TRANSFER", "CASH_OUT")):
+            mask = test.type.eq(tx_type).to_numpy()
+            y = test.isFraud.to_numpy()[mask]
+            for name, values in scores.items():
+                pred = values[mask]
+                if kind == "pr":
+                    precision, recall, _ = precision_recall_curve(y, pred, drop_intermediate=True)
+                    ax.step(recall, precision, where="post",
+                            label=f"{name}   AP {average_precision_score(y, pred):.4f}")
+                else:
+                    fpr, tpr, _ = roc_curve(y, pred)
+                    ax.plot(fpr, tpr, label=f"{name}   AUC {roc_auc_score(y, pred):.4f}")
+            if kind == "pr":
+                ax.axhline(y.mean(), color="grey", ls="--", label=f"Fraud rate {y.mean():.3%}")
+            else:
+                ax.plot([0, 1], [0, 1], "--", color="grey", label="Random   AUC 0.5000")
+            ax.set(title=f"{tx_type}  ·  {y.sum():,} frauds in {len(y):,} payments",
+                   xlabel=xlabel, ylabel=ylabel, xlim=(-.01, 1.01), ylim=(-.015, 1.02))
+            ax.grid(alpha=.2)
+            ax.legend(loc="upper right" if kind == "pr" else "lower right", fontsize=9)
+        fig.suptitle(f"{title} by transaction type  ·  Held-out test", weight="bold", fontsize=15)
+        fig.savefig(OUT / f"test_{kind}_by_type.png", dpi=150)
+        plt.close(fig)
 
 
 def plot(table, costs, cuts, y, score):
@@ -90,7 +127,8 @@ def finalize(results, val, costs):
     shutil.copyfile(target / "policy.json", OUT / "policy.json")
     score = np.load(CACHE / f"{name}.npy")
     y, amount = val.isFraud.to_numpy(), val.amount.to_numpy()
-    compare(ranked, y)
+    selected = family_winners(ranked)
+    compare(selected, y)
     table = curve(y, score, amount)
     plot(table, costs, cuts, y, score)
     max_f1 = float(table.loc[table.f1.idxmax(), "threshold"])
@@ -115,6 +153,7 @@ def finalize(results, val, costs):
     test = pd.read_parquet(FEATURE_CACHE_PATH, filters=[("split", "=", "test")])
     rows = []
     ranked_by_name = ranked.set_index("candidate")
+    test_scores = {}
     previous = None
     for key in results.candidate:
         pipe = joblib.load(CACHE / f"{key}.joblib")
@@ -123,6 +162,8 @@ def finalize(results, val, costs):
             matrix = pipe[:-1].transform(test)
             previous = family
         pred = pipe[-1].predict_proba(matrix)[:, 1].astype(float)
+        if key in selected:
+            test_scores[key] = pred
         fixed = ranked_by_name.loc[key, ["review", "block"]].to_dict()
         masks = {"all": np.ones(len(test), dtype=bool)}
         if key == name:
@@ -133,6 +174,7 @@ def finalize(results, val, costs):
         for scope, mask in masks.items():
             metrics = evaluate(test.isFraud[mask], pred[mask], test.amount[mask], fixed, costs)
             rows.append(dict(candidate=key, scope=scope, **fixed, **metrics))
+    plot_test_by_type(test, {key: test_scores[key] for key in selected})
     pd.concat(capacity).to_csv(OUT / "capacity.csv", index=False)
     pd.DataFrame(rows).to_csv(OUT / "test.csv", index=False)
     print(policy, next(row for row in rows if row["candidate"] == name), flush=True)
