@@ -170,3 +170,4 @@ python -m unittest deploy_code.test_deploy monitor_code.test_monitoring
 
 **Documentation:**
 - `docs/deployment_and_monitoring.md`: API reference, hosting steps, monitoring results and retraining triggers.
+- `reports/deployment/deployment_monitoring_report.pdf`: the report section on this task, with its LaTeX source in the same folder.
