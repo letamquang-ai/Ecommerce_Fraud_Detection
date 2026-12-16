@@ -1,0 +1,14 @@
+# Render blueprint of the scoring API (free plan). The demo runs on Streamlit Community Cloud.
+services:
+  - type: web
+    name: ecommerce-fraud-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: task-5/deployment-monitoring
+    buildCommand: pip install -r deploy_code/requirements.txt
+    startCommand: uvicorn deploy_code.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.13

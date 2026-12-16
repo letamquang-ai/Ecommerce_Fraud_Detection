@@ -1,0 +1,14 @@
+{
+  "sha256": {
+    "pipeline.joblib": "13a95277b5a026f17adbf46b35682ffe185edcbbaefe923a9987f0d99470162b",
+    "policy.json": "1d8952d6a460ed2c45deee7a3294db6624792e6de504081f11496de1238b007f"
+  },
+  "python": "3.12.13",
+  "versions": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0"
+  }
+}
