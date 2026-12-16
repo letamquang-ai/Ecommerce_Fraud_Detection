@@ -7,7 +7,6 @@ import time
 import httpx
 
 from . import config as D
-from .service import FraudService
 
 COLD_START_S = 90   # a sleeping free-tier service needs up to about a minute to answer
 
@@ -58,6 +57,8 @@ class HttpScorer:
 
 class LocalScorer:
     def __init__(self):
+        # Loading the model libraries takes a small host many seconds, and the HTTP path never needs them.
+        from .service import FraudService
         self.service = FraudService()
 
     def wake(self) -> None:
