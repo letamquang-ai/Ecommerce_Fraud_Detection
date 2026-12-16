@@ -42,16 +42,8 @@ python -m gen_code.realism_baf path/to/Base.csv                                 
 
 Run `jupyter lab` in the `root` directory, open `eda.ipynb` and run all cells. Remember to create the kernel for the environment.
 
-**Outputs:**
-- `reports/eda/amount_distribution.png`: distribution of transaction amounts.
-- `reports/eda/candidate_signal_lift.png`: fraud lift of candidate signals.
-- `reports/eda/fraud_rate_by_browser.png`: fraud rate by browser.
-- `reports/eda/fraud_rate_by_channel.png`: fraud rate by channel.
-- `reports/eda/fraud_rate_by_hour.png`: fraud rate by hour.
-- `reports/eda/fraud_rate_by_os.png`: fraud rate by operating system.
-- `reports/eda/fraud_rate_province_mismatch.png`: fraud rate by province mismatch.
-- `reports/eda/missing_values_by_column.png`: missing values in each column.
-- `reports/eda/volume_and_fraud_rate_by_type.png`: transaction volume and fraud rate by transaction type.
+**Outputs**
+- 9 plot images in `reports/eda`.
 
 **Documentation**
 - `reports/eda/eda_report.pdf`.
@@ -117,7 +109,7 @@ python -m eval_code.experiment
 python -m unittest eval_code.test_evaluation
 
 # 3. Review the generated tables and figures on evaluation.ipynb
-jupyter lab 
+jupyter lab
 ```
 
 No baseline prediction files or trained models are required. The experiment checks split summaries against the modeling report. Rebuild the history cache after changing inputs.
@@ -127,7 +119,6 @@ No baseline prediction files or trained models are required. The experiment chec
 - `models/evaluation/policy.json`: paired `thresholds` object for review and block decisions.
 - `data/evaluation/`: local intermediate models and validation scores.
 - `reports/evaluation/`: generated tables and figures, read by the notebook.
-
 **Documentation:**
 - `docs/model_evaluation.md`: team guide with metric definitions and API integration.
 - `reports/evaluation/decision_memo.md`: recommendation and limitations.
