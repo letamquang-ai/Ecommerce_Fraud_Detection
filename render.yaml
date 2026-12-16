@@ -1,4 +1,4 @@
-# Render blueprint of the scoring API (free plan). The demo runs on Streamlit Community Cloud.
+# Render blueprint: the scoring API and the Streamlit demo, both on the free plan.
 services:
   - type: web
     name: ecommerce-fraud-api
@@ -12,3 +12,17 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.13
+  - type: web
+    name: ecommerce-fraud-review
+    runtime: python
+    plan: free
+    region: singapore
+    branch: task-5/deployment-monitoring
+    buildCommand: pip install -r deploy_code/requirements.txt
+    startCommand: streamlit run deploy_code/streamlit_app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true --browser.gatherUsageStats false
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.13
+      - key: FRAUD_API_URL
+        value: https://ecommerce-fraud-api.onrender.com
