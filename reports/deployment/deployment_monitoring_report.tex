@@ -1,0 +1,210 @@
+% Build from this folder: latexmk -pdf deployment_monitoring_report.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,tabularx,enumitem,fancyhdr,titlesec,caption,float,amsmath}
+\usepackage[margin=2.5cm,headheight=14pt]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{navy}{HTML}{1F3A5F}
+\definecolor{mid}{HTML}{2E75B6}
+\usepackage[colorlinks,linkcolor=navy,urlcolor=mid]{hyperref}
+\graphicspath{{../monitoring/}{./}}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{mid}}{\thesubsection}{.6em}{}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\captionsetup{font=small}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small E-commerce Fraud Detection}\rhead{\small Deployment and Monitoring}\cfoot{\thepage}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+\begin{center}
+  {\large\bfseries\color{mid} E-COMMERCE FRAUD DETECTION}\\[6pt]
+  {\LARGE\bfseries\color{navy} Deployment and Monitoring}\\[6pt]
+  Task 5 (Modules 6 and 7) \quad Nguyen Phu An, 20235466 \quad December 2026
+\end{center}
+\vspace{4pt}\hrule\vspace{10pt}
+
+\section{Summary}
+
+The final model runs as a public service that anyone can open:
+
+\begin{itemize}
+  \item \textbf{Review queue and dashboard:} \url{https://ecommerce-fraud-review.onrender.com}
+  \item \textbf{Scoring API:} \url{https://ecommerce-fraud-api.onrender.com/docs}
+\end{itemize}
+
+The main findings are:
+\begin{itemize}
+  \item \textbf{The model stayed reliable after training.} Over the 18 days that followed, 3-day recall stayed between 28.5\% and 36.6\%, against 31.9\% on validation. No day called for retraining.
+  \item \textbf{The triggers react to real problems.} Three simulated failures were each caught within one to three days.
+  \item \textbf{Transfers are the weak spot.} Their recall was 20\% to 30\%, against 30\% to 44\% for cash-outs.
+  \item \textbf{Drift checks alone are not enough.} When fraudsters move to small amounts, recall falls to 12\% while every drift measure stays normal. Confirmed fraud labels are needed.
+\end{itemize}
+
+\section{Deployment}
+
+\subsection{How the service works}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,>={Stealth[length=2.2mm]},
+  box/.style={draw=navy,rounded corners=2pt,fill=mid!8,align=center,minimum height=1.05cm,text width=2.7cm}]
+  \node[box] (pay) {Incoming\\payment};
+  \node[box,right=1.1cm of pay] (api) {Scoring API\\(FastAPI)};
+  \node[box,right=1.9cm of api] (queue) {Analyst queue\\(Streamlit)};
+  \node[box,below=1.0cm of api] (bundle) {Model and\\thresholds};
+  \node[box,below=1.0cm of queue] (monitor) {Drift, recall and\\retraining triggers};
+  \draw[->] (pay) -- (api);
+  \draw[->] (api) -- node[above,font=\scriptsize]{score, band} (queue);
+  \draw[->] (bundle) -- (api);
+  \draw[->] (api) -- (monitor);
+  \draw[->] (monitor) -- node[below,font=\scriptsize]{retrain} (bundle);
+\end{tikzpicture}
+\caption{From a payment to a decision. Retraining is started by a person when a trigger fires.}
+\end{figure}
+
+The API receives one payment and returns a risk score, the active risk signals and one of three decisions. The model is the XGBoost classifier chosen in the evaluation task, with thresholds from the same training run.
+
+\begin{table}[H]
+\centering\small
+\caption{Decision bands}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Risk score} & \textbf{Decision} & \textbf{What happens}\\
+\midrule
+below 0.3149 & Auto-approve & The payment goes through\\
+0.3149 to 0.6922 & Manual review & It joins the analyst queue\\
+0.6922 and above & Auto-block & It is stopped\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The score ranks risk and is not the probability of fraud, because the model was trained on undersampled data. Only \code{TRANSFER} and \code{CASH\_OUT} are scored. The other types contain no fraud in the data and always score 0.
+
+\subsection{What protects the predictions}
+\begin{itemize}
+  \item \textbf{Same result as in training.} A test sends 1,000 held-out payments through the API code and gets the batch scores back to within 0.000001.
+  \item \textbf{No leakage.} Unknown fields are refused, so account balances or the fraud label cannot reach the model.
+  \item \textbf{Matching files.} The service checks the model and thresholds against stored checksums and does not start if they do not belong together.
+  \item \textbf{Real input is accepted.} Missing fields, spelling variants and UTC times are handled the same way as in the cleaned data.
+\end{itemize}
+
+\subsection{The analyst demo}
+
+The demo loads 120 held-out payments. Analysts open a payment, see why it was flagged, and approve or block it. They can then compare their decisions with the confirmed outcome. Two more tabs score a payment typed in by hand and show the monitoring results.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.92\linewidth]{review_queue.png}
+\caption{The public review queue. Flagged payments are over-represented on purpose; in the held-out data fewer than 1 in 100 needs a review.}
+\end{figure}
+
+\subsection{Running on a free host}
+
+Both services run on Render's free plan, which has a slow processor and stops a service that nobody uses.
+\begin{itemize}
+  \item \textbf{Speed.} Scored one by one, the 120 demo payments took 42 seconds on the live server. Scoring them in one model run brought this down to 2 to 5 seconds. A single payment takes about 0.3 seconds over the internet.
+  \item \textbf{Cold start.} Render states that waking a stopped service can take 50 seconds or more. The demo therefore waits up to 90 seconds for the API and tells the user. If the API still does not answer, the demo scores with its own copy of the model. The first page view can take another 20 to 25 seconds, so both links should be opened a few minutes before a presentation.
+\end{itemize}
+
+\section{Monitoring}
+
+\subsection{Method}
+
+The held-out period, 14 September to 1 October, is replayed day by day as if the model were live.
+
+\textbf{Data drift} is measured each day for the 14 main inputs and the risk score, against the training data. Days with fewer than 1,000 payments are skipped, which leaves out 1 October. The measure is the population stability index,
+\[
+\mathrm{PSI}=\sum_{i}\left(p_i-q_i\right)\ln\frac{p_i}{q_i},
+\]
+where \(p_i\) and \(q_i\) are the shares of current and training payments in bin \(i\). A value of 0.25 or more is commonly read as a major shift.
+
+\textbf{Performance} is measured over a rolling 3-day window, which holds about 750 frauds. The same comparison is also available as an Evidently report for the last 7 days. It finds no drifted column out of 15.
+
+\subsection{Performance over time}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{rolling_performance.png}
+\caption{Rolling 3-day performance. Limits apply to both types together.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Recall} for both types together stayed above the retraining floor of 25.5\% on every day. Its lowest value was 28.5\%.
+  \item \textbf{Transfers} account for most of the review work: 2\% to 6\% of them go to an analyst, against less than 0.2\% of cash-outs.
+  \item \textbf{Precision} rises from 3\% to over 70\%, but the model did not improve. The simulator sends far fewer legitimate payments after 17 September while the number of frauds per day stays the same. Recall does not depend on this mix and is the fair measure between days.
+\end{itemize}
+
+\subsection{Data drift}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.95\linewidth]{daily_drift.png}
+\caption{Daily PSI of each signal against the training data.}
+\end{figure}
+
+Only one value passes the limit. \code{event\_hour} is high on 14 September because the held-out period starts at 09:10 that day. \code{failed\_attempts\_24h} stays near 0.13 every day, and the cause is in the training data: on 9 September the field was lost for 30\% of payments.
+
+\section{Retraining triggers}
+
+The limits were fixed before the replay was run. One breach means \emph{watch}. Two in a row lead to the action.
+
+\begin{table}[H]
+\centering\small
+\caption{Triggers and actions}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+\textbf{Rule} & \textbf{Limit} & \textbf{Action}\\
+\midrule
+Score drift & PSI of the risk score of 0.25 or more & Retrain\\
+Input drift & At least 3 inputs with PSI of 0.25 or more & Retrain\\
+Recall & Below 80\% of validation recall (25.5\%), with at least 100 confirmed frauds & Retrain\\
+Analyst workload & More than 1\% of payments sent to review & Review the thresholds\\
+Customer friction & More than 0.5\% of legitimate payments blocked & Review the thresholds\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In the replay, three of the 18 days were marked \emph{watch}, each with a review rate just above 1\%. No action was needed.
+
+To check that the rules work, the payments were broken on purpose from 22 September on.
+
+\begin{table}[H]
+\centering\small
+\caption{Simulated failures}
+\begin{tabularx}{\linewidth}{@{}Xlll@{}}
+\toprule
+\textbf{Problem} & \textbf{Caught on} & \textbf{First action} & \textbf{Caught by}\\
+\midrule
+No problem & -- & None & --\\
+Amounts become 5 times larger & Day 1 & Review thresholds & Review rate\\
+Device data is lost & Day 2 & Retrain & Score drift\\
+Fraudsters use amounts 20 times smaller & Day 3 & Retrain & Recall only\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The larger amounts were caught on the first day only because the day before was already marked \emph{watch}. The score drift rule would have acted one day later. 
+
+When a trigger fires, the data is checked first, because a lost field or a changed unit is fixed at the source and not by retraining. A new model replaces the current one only if it performs better on a newer held-out period.
+
+\section{Recommendations for the risk policy}
+\begin{itemize}
+  \item \textbf{Set separate limits for transfers.} They have the lowest recall and create most of the review work, but the shared limits hide this.
+  \item \textbf{Confirm fraud labels quickly.} Some failures only show in recall, so late labels mean late detection.
+  \item \textbf{Judge the model by recall and fraud value covered,} not by precision, when payment volume changes.
+\end{itemize}
+
+\section{Limitations}
+\begin{itemize}
+  \item The replay assumes labels are known the same day. Real fraud is often confirmed weeks later.
+  \item Eighteen days of simulated payments say nothing about seasons or real fraudsters.
+  \item The public demo has no login and keeps its data in memory, so a restart clears the queue.
+  \item Analyst decisions can be downloaded but do not yet feed the recall calculation.
+\end{itemize}
+
+\end{document}

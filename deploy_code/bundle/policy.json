@@ -1,0 +1,21 @@
+{
+  "candidate": "xgboost_under",
+  "thresholds": {
+    "review": 0.3148692846298218,
+    "block": 0.6921720504760742
+  },
+  "assumptions": {
+    "false_block": 17256.142,
+    "review": 862.8071,
+    "loss_rate": 0.5,
+    "detection": 0.9,
+    "capacity": 0.01,
+    "max_block_fpr": 0.005
+  },
+  "scope": [
+    "TRANSFER",
+    "CASH_OUT"
+  ],
+  "trained_on": "train",
+  "selected_on": "val"
+}
