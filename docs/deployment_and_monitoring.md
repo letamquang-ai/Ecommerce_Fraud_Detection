@@ -1,9 +1,11 @@
 # Deployment and monitoring
 
-| Part | Runs on | Address |
-|---|---|---|
-| Scoring API (FastAPI) | Render, free plan | _added after deployment_ |
-| Review queue and dashboard (Streamlit) | Streamlit Community Cloud | _added after deployment_ |
+| Part | Address |
+|---|---|
+| Review queue, scoring form and monitoring dashboard (Streamlit) | <https://ecommerce-fraud-review.onrender.com> |
+| Scoring API (FastAPI) | <https://ecommerce-fraud-api.onrender.com/docs> |
+
+Both run on Render's free plan and sleep when unused, so the first visit can take a minute or two.
 
 Both services load `deploy_code/bundle/` and nothing else from the pipeline. The demo calls the API. If the API does not answer, the demo scores with its own copy of the model and says so at the top of the page.
 
@@ -36,7 +38,7 @@ Interactive documentation is at `/docs`.
 | `GET /demo/transactions` | The held-out payments shown in the demo |
 
 ```bash
-curl -X POST http://localhost:8000/score -H "Content-Type: application/json" \
+curl -X POST https://ecommerce-fraud-api.onrender.com/score -H "Content-Type: application/json" \
   -d '{"type": "TRANSFER", "amount": 250000, "account_age_days": 14, "device_known_days": 0, "dest_prior_tx_90d": 0}'
 ```
 
@@ -50,15 +52,17 @@ The answer holds `risk_score`, `decision_band` (`auto_approve`, `manual_review` 
 
 ## 3. Hosting
 
-**API on Render.** New > Blueprint, choose this repository. [render.yaml](../render.yaml) holds the build, start command, Python version and health check. The service uses about 250 MB of the 512 MB available.
+[render.yaml](../render.yaml) describes both services: build and start commands, Python version, health checks and the API address the demo uses. Each needs about 250 to 270 MB of the 512 MB available.
 
-**Demo on Streamlit Community Cloud.** Create app, main file `deploy_code/streamlit_app.py`, Python 3.12. In the advanced settings add one secret with the API address:
+- **First time:** in Render choose New > Blueprint, select this repository and the branch `task-5/deployment-monitoring`.
+- **After a push:** open each service and choose Manual Deploy > Deploy latest commit. Render reads the repository as a public one, so it does not deploy by itself. After a change to `render.yaml`, use Manual sync on the Blueprint.
+- **After the branch is merged:** change `branch` in `render.yaml` to `main` before deleting the branch.
 
-```toml
-FRAUD_API_URL = "https://<your-service>.onrender.com"
-```
+Streamlit Community Cloud is not used because it only deploys repositories the signed-in user administers.
 
-**Cold starts.** A free Render service sleeps after a quiet period. The demo waits up to 90 seconds for it and shows a message. The API scores one payment at start-up, so the first real request is not slowed by library loading.
+**Cold starts.** The demo waits up to 90 seconds for a sleeping API and shows a message. If the API still does not answer, the demo scores with its own copy of the model. The API scores one payment at start-up, so the first real request is not slowed by library loading.
+
+**Speed.** The free CPU is slow. One payment takes about 0.3 seconds over the internet, and the 120 demo payments take 2 to 5 seconds in one batch. Send many payments to `/score/batch`, not one by one.
 
 **Before a checkpoint:** open both links from a phone on mobile data, approve one payment, and score one payment.
 

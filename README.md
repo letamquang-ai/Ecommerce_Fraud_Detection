@@ -134,6 +134,8 @@ No baseline prediction files or trained models are required. The experiment chec
 
 ## Deployment & Monitoring
 
+**Live:** [review queue and monitoring dashboard](https://ecommerce-fraud-review.onrender.com) and [scoring API](https://ecommerce-fraud-api.onrender.com/docs). Both sleep when unused, so the first visit can take a minute or two.
+
 The scoring API and the analyst demo run from `deploy_code/bundle/`, which is committed: the final model, its paired thresholds, the drift reference and 120 held-out demo payments. They need neither the dataset nor a training run.
 
 ```bash
