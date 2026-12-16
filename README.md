@@ -243,6 +243,7 @@ No baseline prediction files or trained models are required. The experiment chec
 - `models/evaluation/policy.json`: paired `thresholds` object for review and block decisions.
 - `data/evaluation/`: local intermediate models and validation scores.
 - `reports/evaluation/`: generated tables and figures, read by the notebook.
+
 **Documentation:**
 - `docs/model_evaluation.md`: team guide with metric definitions and API integration.
 - `reports/evaluation/decision_memo.md`: recommendation and limitations.
