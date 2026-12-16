@@ -57,7 +57,7 @@ def score(transaction: Transaction) -> Score:
 @app.post("/score/batch")
 def score_batch(batch: Batch) -> list[Score]:
     """Scores in the order given, so earlier rows count as history for later ones."""
-    return [app.state.service.score(t.model_dump()) for t in batch.transactions]
+    return app.state.service.score_many([t.model_dump() for t in batch.transactions])
 
 
 @app.get("/monitoring/live")

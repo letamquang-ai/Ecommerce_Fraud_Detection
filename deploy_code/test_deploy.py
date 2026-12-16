@@ -138,6 +138,24 @@ class BundleTests(unittest.TestCase):
         np.testing.assert_allclose(actual, expected, atol=1e-6)
 
 
+    def test_batch_matches_the_single_transaction_scorer(self):
+        """Mixed types, gaps, spellings and time formats in one batch, against the modelling code's scorer."""
+        rows = [r["transaction"] for r in demo_transactions()[:40]]
+        rows += [SAMPLE, {"type": "PAYMENT", "amount": 5.0}, {"type": "CASH_OUT", "amount": 9e5},
+                 {**SAMPLE, "event_time": "2026-09-24T19:15:00Z", "channel": "Website", "billing_province": "hanoi"},
+                 {**SAMPLE, "event_time": "2026-09-25T02:15"}]
+        one_by_one, batch = FraudService(), FraudService()
+        answers = batch.score_many(rows)
+        for row, answer in zip(rows, answers):
+            record = dict(row)
+            history, _ = one_by_one._history(record)
+            expected = one_by_one.scorer.score_transaction(
+                record, precomputed_history=history, thresholds=one_by_one.policy["thresholds"])
+            self.assertAlmostEqual(answer["risk_score"], expected["fraud_probability"], places=6)
+            self.assertEqual(answer["decision_band"], expected["decision_band"])
+            self.assertEqual(answer["triggered_signals"], expected["triggered_signals"])
+
+
 class ClientTests(unittest.TestCase):
     def test_waits_for_a_sleeping_service(self):
         calls = []

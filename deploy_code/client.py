@@ -20,7 +20,7 @@ class HttpScorer:
     def __init__(self, url: str, transport: httpx.BaseTransport | None = None, cold_start: float | None = None):
         self.url = url.rstrip("/")
         self.cold_start = COLD_START_S if cold_start is None else cold_start
-        self.http = httpx.Client(base_url=self.url, timeout=30, transport=transport)
+        self.http = httpx.Client(base_url=self.url, timeout=60, transport=transport)
 
     def wake(self) -> None:
         """Wait for the service to start. Hosts answer 502/503 or time out until it is up."""
@@ -64,7 +64,7 @@ class LocalScorer:
         pass
 
     def score(self, transactions: list[dict]) -> list[dict]:
-        return [self.service.score(t) for t in transactions]
+        return self.service.score_many(transactions)
 
     def policy(self) -> dict:
         return self.service.policy

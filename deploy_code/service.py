@@ -2,26 +2,38 @@
 from __future__ import annotations
 
 from collections import deque
+from datetime import datetime, timedelta
 import hashlib
 import json
 from pathlib import Path
 from threading import Lock
+import time
 
+import numpy as np
 import pandas as pd
 
 from model_code import config as C
 from model_code.history import OnlineFeatureStore
-from model_code.inference import FraudModelScorer
+from model_code.inference import FraudModelScorer, extract_triggered_signals
 from monitor_code.drift import psi
 from monitor_code.triggers import Rules
 
 from . import config as D
 
 DEVICE_HISTORY = ("device_customers_so_far", "device_is_shared")
+IDENTIFIERS = C.IDENTIFIER_AND_TARGET_COLUMNS - {"event_time"}
 
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def vietnam_time(value: str) -> str:
+    """One spelling for every row: pandas reads a column with the format of its first value."""
+    moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if moment.tzinfo is not None:
+        moment = moment.replace(tzinfo=None) + timedelta(hours=7)
+    return moment.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class FraudService:
@@ -59,29 +71,55 @@ class FraudService:
         return history, "memory" if record.get("device_id") else "none"
 
     def score(self, transaction: dict, remember: bool = True) -> dict:
-        record = {k: v for k, v in transaction.items() if v is not None and v != ""}
-        history, source = self._history(record)
-        result = self.scorer.score_transaction(
-            record, precomputed_history=history, thresholds=self.policy["thresholds"])
-        answer = {
-            "transaction_id": result["transaction_id"],
-            "transaction_type": result["transaction_type"],
-            "risk_score": result["fraud_probability"],
-            "decision_band": result["decision_band"],
-            "in_fraud_scope": result["in_fraud_scope"],
-            "triggered_signals": result["triggered_signals"],
-            "device_history": source,
+        return self.score_many([transaction], remember)[0]
+
+    def score_many(self, transactions: list[dict], remember: bool = True) -> list[dict]:
+        """Score in the order given. The model runs once for all rows, which a small host needs.
+
+        Gives the same answers as FraudModelScorer.score_transaction on each row (tested).
+        """
+        started = time.perf_counter()
+        records, histories, sources = [], [], []
+        for transaction in transactions:
+            record = {k: v for k, v in transaction.items() if v is not None and v != ""}
+            if "event_time" in record:
+                record["event_time"] = vietnam_time(record["event_time"])
+            history, source = self._history(record)
+            records.append(record)
+            histories.append(history)
+            sources.append(source)
+        frame = pd.DataFrame([{**r, **h} for r, h in zip(records, histories)])
+        steps = self.scorer.pipeline
+        signals = steps.named_steps["engineer"].transform(frame)
+        in_scope = frame["type"].isin(C.FRAUD_TYPES).to_numpy()
+        scores = np.zeros(len(frame))
+        if in_scope.any():
+            scores[in_scope] = steps[1:].predict_proba(signals[in_scope])[:, 1]
+        cuts = self.policy["thresholds"]
+        bands = np.select([scores >= cuts["block"], scores >= cuts["review"]],
+                          ["auto_block", "manual_review"], "auto_approve")
+        latency = round((time.perf_counter() - started) * 1000 / len(frame), 3)
+        answers = [{
+            "transaction_id": record.get("transaction_id"),
+            "transaction_type": record["type"],
+            "risk_score": round(float(scores[i]), 6),
+            "decision_band": str(bands[i]),
+            "in_fraud_scope": bool(in_scope[i]),
+            "triggered_signals": extract_triggered_signals(signals.iloc[i]),
+            "device_history": sources[i],
             "model": self.policy["candidate"],
-            "latency_ms": result["latency_ms"],
-            "note": result["note"],
-        }
-        if remember and result["in_fraud_scope"]:
-            kept = {k: v for k, v in record.items() if k not in C.IDENTIFIER_AND_TARGET_COLUMNS - {"event_time"}}
-            kept.update(device_customers_so_far=history["device_customers_so_far"],
-                        risk_score=answer["risk_score"], decision_band=answer["decision_band"])
+            "latency_ms": latency,
+            "note": None if in_scope[i] else f"{record['type']} has no fraud in the training data, so it scores 0.",
+        } for i, record in enumerate(records)]
+        if remember:
             with self._lock:
-                self.recent.append(kept)
-        return answer
+                for record, history, answer in zip(records, histories, answers):
+                    if answer["in_fraud_scope"]:
+                        kept = {k: v for k, v in record.items() if k not in IDENTIFIERS}
+                        kept.update(device_customers_so_far=history["device_customers_so_far"],
+                                    risk_score=answer["risk_score"], decision_band=answer["decision_band"])
+                        self.recent.append(kept)
+        return answers
 
     def live_drift(self) -> dict:
         """PSI of the latest scored transfers and cash-outs against the training data."""
