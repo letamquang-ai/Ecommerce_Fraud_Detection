@@ -1,0 +1,4 @@
+# Separate environment for the Evidently report. Evidently 0.7 does not import under pandas 3.
+evidently==0.7.23
+pandas==2.3.3
+pyarrow==26.0.1

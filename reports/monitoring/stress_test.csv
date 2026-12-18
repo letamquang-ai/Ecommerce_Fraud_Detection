@@ -1,0 +1,5 @@
+scenario,first_action,days_to_action,drift_days,recall_days,policy_days,days,max_score_psi,min_recall,shifted_signals
+none,none,,0,0,1,10,0.036,0.288,
+amounts_times_five,retrain,2.0,9,0,10,10,1.458,0.409,log_amount
+device_feed_lost,retrain,2.0,9,1,0,10,3.02,0.253,"device_customers_so_far, log_device_known_days"
+fraud_in_small_amounts,retrain,3.0,0,9,1,10,0.035,0.132,

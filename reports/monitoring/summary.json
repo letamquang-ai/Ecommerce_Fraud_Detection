@@ -1,0 +1,44 @@
+{
+  "model": "xgboost_under",
+  "thresholds": {
+    "review": 0.31059402227401733,
+    "block": 0.6728841066360474
+  },
+  "rules": {
+    "psi_limit": 0.25,
+    "max_shifted_inputs": 3,
+    "recall_floor": 0.8,
+    "min_frauds": 100,
+    "max_review_rate": 0.01,
+    "max_block_fpr": 0.005,
+    "consecutive": 2
+  },
+  "performance_window_days": 3,
+  "validation": {
+    "transactions": 415562,
+    "frauds": 686,
+    "precision": 0.045056065239551475,
+    "recall": 0.32215743440233235,
+    "amount_recall": 0.7512094717780554,
+    "review_rate": 0.009926316650704347,
+    "block_fpr": 0.0015305778112014192
+  },
+  "replay": {
+    "transactions": 831123,
+    "frauds": 4647,
+    "precision": 0.18662241511360736,
+    "recall": 0.3146115773617388,
+    "amount_recall": 0.7510894918744495,
+    "review_rate": 0.007329841672050948,
+    "block_fpr": 0.0009473959316422981
+  },
+  "undated_transactions": 234,
+  "first_action": {
+    "watch": "2026-09-14",
+    "ok": "2026-09-15"
+  },
+  "latest": {
+    "day": "2026-10-01",
+    "action": "ok"
+  }
+}
