@@ -255,3 +255,43 @@ No baseline prediction files or trained models are required. The experiment chec
 **Documentation:**
 - `docs/model_evaluation.md`: team guide with metric definitions and API integration.
 - `reports/evaluation/decision_memo.md`: recommendation and limitations.
+
+## Deployment & Monitoring
+
+**Live:** [review queue and monitoring dashboard](https://ecommerce-fraud-review.onrender.com) and [scoring API](https://ecommerce-fraud-api.onrender.com/docs). Both sleep when unused, so the first visit can take a minute or two.
+
+The scoring API and the analyst demo run from `deploy_code/bundle/`, which is committed: the final model, its paired thresholds, the drift reference and 120 held-out demo payments. They need neither the dataset nor a training run.
+
+```bash
+# Run the API (docs at http://localhost:8000/docs) and, in a second terminal, the demo
+pip install -r deploy_code/requirements.txt
+uvicorn deploy_code.api:app --port 8000
+FRAUD_API_URL=http://localhost:8000 streamlit run deploy_code/streamlit_app.py
+```
+
+Without `FRAUD_API_URL` the demo scores payments itself with the same model. To rebuild the bundle and the monitoring results, run the steps above first, then:
+
+```bash
+# 1. Collect the model, thresholds, drift reference and demo payments
+python -m deploy_code.build_bundle
+
+# 2. Replay the held-out period day by day, apply the triggers, then test them on simulated failures
+python -m monitor_code.run
+python -m monitor_code.stress
+
+# 3. Evidently report, in its own environment because Evidently 0.7 does not support pandas 3
+python -m venv .venvs/evidently
+.venvs/evidently/bin/pip install -r requirements-evidently.txt
+.venvs/evidently/bin/python monitor_code/evidently_report.py
+
+# 4. Tests
+python -m unittest deploy_code.test_deploy monitor_code.test_monitoring
+```
+
+**Outputs:**
+- `deploy_code/bundle/`: what the live services load. `manifest.json` holds checksums, and the API refuses to start if the model and thresholds do not match it.
+- `reports/monitoring/`: daily drift, rolling precision and recall, the action per day, the stress test and `evidently_drift_report.html` (download it and open it in a browser).
+
+**Documentation:**
+- `docs/deployment_and_monitoring.md`: API reference, hosting steps, monitoring results and retraining triggers.
+- `reports/deployment/deployment_monitoring_report.pdf`: the report section on this task, with its LaTeX source in the same folder.
