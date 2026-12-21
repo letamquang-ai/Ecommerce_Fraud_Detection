@@ -6,7 +6,7 @@
 
 Of [20 validation candidates](validation.csv), weighted LightGBM ranked fraud best by average precision (0.22280 versus 0.22119 without weighting). The undersampled XGBoost model had lower AP (0.20675) but the lowest estimated cost under the review and false-decline constraints. Its cost of 157.53 million source units was only 0.02% below oversampled XGBoost. This is a practical tie in a single-seed experiment. Undersampling trains on 146,880 rows compared with 1,551,260 for oversampling.
 
-The [three-band policy](thresholds.csv) reduced validation cost by 25.0% compared with blocking at 0.5 on the same model. With assumed fraud loss varied by ±40%, retaining the original thresholds cost at most 0.94% more than reoptimizing in each [scenario](sensitivity.csv). The assumptions in the [README](../../README.md) are illustrative. They require confirmation before enabling automated declines.
+The [three-band policy](thresholds.csv) reduced validation cost by 25.0% compared with blocking at 0.5 on the same model. With assumed fraud loss varied by ±40%, retaining the original thresholds cost at most 0.94% more than reoptimizing in each [scenario](sensitivity.csv).
 
 ## Frozen test results
 
