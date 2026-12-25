@@ -5,7 +5,7 @@ services:
     runtime: python
     plan: free
     region: singapore
-    branch: task-5/deployment-monitoring
+    branch: main
     buildCommand: pip install -r deploy_code/requirements.txt
     startCommand: uvicorn deploy_code.api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
